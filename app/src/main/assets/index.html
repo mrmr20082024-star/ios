@@ -1,0 +1,3487 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>iOS 26 — Liquid Glass Experience</title>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --glass-bg: rgba(255, 255, 255, 0.16);
+    --glass-bg-strong: rgba(255, 255, 255, 0.28);
+    --glass-bg-dark: rgba(22, 24, 34, 0.56);
+    --glass-border: rgba(255, 255, 255, 0.34);
+    --glass-border-soft: rgba(255, 255, 255, 0.18);
+    --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    --accent: #0A84FF;
+    --green: #30D158;
+    --red: #FF453A;
+    --orange: #FF9F0A;
+    --purple: #BF5AF2;
+    --teal: #64D2FF;
+    --tint-color: #0A84FF;
+    --phone-w: 393px;
+    --phone-h: 844px;
+    --radius-screen: 50px;
+    --icon-size: 62px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  input, textarea {
+    user-select: text;
+    font-family: var(--font);
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font);
+    background: #090b12;
+    color: #fff;
+  }
+
+  /* Ambient desktop stage */
+  .stage {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(56, 128, 255, 0.22), transparent 45%),
+      radial-gradient(circle at 80% 75%, rgba(191, 90, 242, 0.20), transparent 45%),
+      radial-gradient(circle at 50% 50%, #111524 0%, #07080e 100%);
+  }
+
+  /* Outside-frame desktop controls */
+  .stage-tools {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(20, 22, 32, 0.72);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    z-index: 200;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+
+  .stage-tools button {
+    border: none;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: background 0.2s, transform 0.15s;
+    white-space: nowrap;
+  }
+
+  .stage-tools button:hover {
+    background: rgba(255,255,255,0.22);
+  }
+
+  .stage-tools button:active {
+    transform: scale(0.95);
+  }
+
+  /* iPhone titanium hardware frame */
+  .iphone-frame {
+    width: min(calc(var(--phone-w) + 22px), calc((100vh - 76px) * 0.48));
+    height: min(calc(var(--phone-h) + 22px), calc(100vh - 76px));
+    max-width: calc(100vw - 24px);
+    padding: 11px;
+    border-radius: 61px;
+    background: linear-gradient(145deg, #3c3f4a 0%, #1d1f26 32%, #4a4d59 68%, #181a20 100%);
+    box-shadow:
+      0 35px 90px rgba(0, 0, 0, 0.72),
+      0 0 0 1px rgba(255, 255, 255, 0.18),
+      inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    position: relative;
+    display: flex;
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Side buttons */
+  .iphone-frame::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    top: 155px;
+    width: 3px;
+    height: 30px;
+    border-radius: 2px 0 0 2px;
+    background: #3a3d47;
+    box-shadow: 0 50px 0 #3a3d47, 0 98px 0 #3a3d47;
+  }
+
+  .iphone-frame::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    top: 210px;
+    width: 3px;
+    height: 78px;
+    border-radius: 0 2px 2px 0;
+    background: #3a3d47;
+  }
+
+  /* Screen */
+  .screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-screen);
+    overflow: hidden;
+    background: #0b1020;
+    display: flex;
+    flex-direction: column;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+    direction: ltr;
+  }
+
+  .screen.rtl-mode {
+    direction: rtl;
+  }
+
+  /* Mobile edge-to-edge */
+  @media (max-width: 520px), (max-height: 540px) {
+    .stage-tools { display: none; }
+    .iphone-frame {
+      width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      aspect-ratio: auto;
+    }
+    .iphone-frame::before, .iphone-frame::after { display: none; }
+    .screen { border-radius: 0; }
+  }
+
+  /* Wallpapers */
+  .wallpaper {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    transition: background 0.6s ease, filter 0.3s ease;
+  }
+
+  .wp-aurora {
+    background:
+      radial-gradient(circle at 22% 18%, #63b3ff 0%, transparent 45%),
+      radial-gradient(circle at 82% 28%, #9b5cff 0%, transparent 48%),
+      radial-gradient(circle at 70% 82%, #00d4b4 0%, transparent 50%),
+      radial-gradient(circle at 20% 80%, #1c3a8a 0%, transparent 55%),
+      linear-gradient(160deg, #0b1437 0%, #1c1045 48%, #07223a 100%);
+  }
+
+  .wp-titanium {
+    background:
+      radial-gradient(circle at 30% 25%, #ffd29d 0%, transparent 42%),
+      radial-gradient(circle at 75% 35%, #c46880 0%, transparent 46%),
+      radial-gradient(circle at 50% 85%, #2b4162 0%, transparent 55%),
+      linear-gradient(155deg, #211e2b 0%, #442f3c 50%, #141926 100%);
+  }
+
+  .wp-ocean {
+    background:
+      radial-gradient(circle at 18% 22%, #6ef2ff 0%, transparent 45%),
+      radial-gradient(circle at 78% 68%, #0a6aff 0%, transparent 50%),
+      radial-gradient(circle at 40% 78%, #00bfa6 0%, transparent 45%),
+      linear-gradient(170deg, #03192b 0%, #06385a 55%, #021222 100%);
+  }
+
+  .wp-sunset {
+    background:
+      radial-gradient(circle at 20% 15%, #ffbd59 0%, transparent 45%),
+      radial-gradient(circle at 85% 35%, #ff5e7e 0%, transparent 48%),
+      radial-gradient(circle at 45% 88%, #7038ff 0%, transparent 55%),
+      linear-gradient(165deg, #2b1035 0%, #732346 46%, #18133a 100%);
+  }
+
+  .wallpaper::after {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background:
+      conic-gradient(from 190deg at 50% 50%, rgba(255,255,255,0.12), transparent 22%, rgba(255,255,255,0.08) 46%, transparent 72%, rgba(255,255,255,0.10));
+    filter: blur(42px);
+    animation: glassDrift 22s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  @keyframes glassDrift {
+    from { transform: rotate(-6deg) scale(1); }
+    to { transform: rotate(8deg) scale(1.06); }
+  }
+
+  /* Brightness & Flashlight overlays */
+  .brightness-layer {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 190;
+    transition: opacity 0.1s;
+  }
+
+  .flashlight-layer {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, #ffffff 0%, #f4f7ff 70%, #dbe6ff 100%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 185;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: #111;
+    transition: opacity 0.25s;
+  }
+
+  .flashlight-layer.active {
+    opacity: 0.98;
+    pointer-events: auto;
+  }
+
+  .flashlight-layer button {
+    background: rgba(0,0,0,0.85);
+    color: #fff;
+    border: none;
+    padding: 12px 26px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Status bar */
+  .status-bar {
+    touch-action: none;
+    position: relative;
+    z-index: 140;
+    height: 50px;
+    padding: 12px 22px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    direction: ltr;
+    flex-shrink: 0;
+  }
+
+  .status-left, .status-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 12px;
+    transition: background 0.2s;
+  }
+
+  .status-left:hover, .status-right:hover {
+    background: rgba(255,255,255,0.12);
+  }
+
+  .battery-pill {
+    width: 24px;
+    height: 12px;
+    border: 1.5px solid rgba(255,255,255,0.88);
+    border-radius: 4px;
+    padding: 1.5px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .battery-pill::after {
+    content: "";
+    position: absolute;
+    right: -3.5px;
+    width: 2px;
+    height: 5px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .battery-fill {
+    height: 100%;
+    width: 86%;
+    background: #fff;
+    border-radius: 1.5px;
+    transition: width 0.3s, background 0.3s;
+  }
+
+  /* Dynamic Island */
+  .dynamic-island {
+    position: absolute;
+    top: 11px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 155;
+    width: 118px;
+    height: 33px;
+    background: #000;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.08);
+    transition: all 0.38s cubic-bezier(0.22, 1.15, 0.36, 1);
+    overflow: hidden;
+    direction: ltr;
+  }
+
+  .dynamic-island.expanded {
+    width: calc(100% - 26px);
+    height: 92px;
+    border-radius: 30px;
+    padding: 14px 16px;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.62), inset 0 0 0 1px rgba(255,255,255,0.14);
+  }
+
+  .dynamic-island.toast-mode {
+    width: calc(100% - 42px);
+    height: 46px;
+    border-radius: 24px;
+    padding: 0 16px;
+  }
+
+  .di-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #2a3c7a, #080b18 70%);
+    flex-shrink: 0;
+  }
+
+  .di-eq {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+  }
+
+  .di-eq span {
+    width: 2.5px;
+    background: #ff5e7e;
+    border-radius: 2px;
+    animation: eqBar 0.9s ease-in-out infinite alternate;
+  }
+
+  .di-eq span:nth-child(2) { animation-delay: 0.2s; background: #bf5af2; }
+  .di-eq span:nth-child(3) { animation-delay: 0.4s; background: #64d2ff; }
+  .di-eq.paused span { animation: none; height: 4px !important; }
+
+  @keyframes eqBar {
+    from { height: 4px; }
+    to { height: 12px; }
+  }
+
+  .di-expanded-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .di-art {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .di-meta { flex: 1; min-width: 0; }
+  .di-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .di-sub { font-size: 11px; color: rgba(255,255,255,0.65); }
+
+  .di-btns { display: flex; gap: 6px; }
+  .di-btns button {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .di-btns button:hover { background: rgba(255,255,255,0.26); }
+
+  /* Quick Gesture Hint Bar (optional subtle top touch zones) */
+  .gesture-hint {
+    position: relative;
+    z-index: 10;
+    direction: ltr;
+    padding: 0 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    color: rgba(255,255,255,0.55);
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  /* Home Viewport & Pages */
+  .home-container {
+    position: relative;
+    z-index: 5;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .pages-track {
+    flex: 1;
+    display: flex;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    direction: ltr;
+    min-height: 0;
+  }
+
+  .home-page {
+    width: 100%;
+    flex-shrink: 0;
+    padding: 10px 18px 8px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .home-page::-webkit-scrollbar { display: none; }
+
+  /* Liquid Glass cards / widgets */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .glass-dark {
+    background: var(--glass-bg-dark);
+    backdrop-filter: blur(26px) saturate(150%);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    border: 1px solid var(--glass-border-soft);
+    box-shadow: 0 14px 36px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.22);
+  }
+
+  /* Widgets */
+  .widget-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .widget {
+    border-radius: 24px;
+    padding: 14px;
+    cursor: pointer;
+    transition: transform 0.16s;
+  }
+
+  .widget:active { transform: scale(0.96); }
+
+  .widget-wide {
+    grid-column: span 2;
+  }
+
+  /* App Grid */
+  .app-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px 8px;
+    padding-top: 4px;
+  }
+
+  .app-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.16s ease;
+  }
+
+  .app-tile:active { transform: scale(0.9); }
+
+  .app-icon {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    border-radius: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      0 8px 20px rgba(0, 0, 0, 0.28),
+      inset 0 1px 1px rgba(255, 255, 255, 0.55),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.18);
+    transition: all 0.25s ease;
+  }
+
+  .app-icon svg {
+    width: 34px;
+    height: 34px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Glossy liquid sheen */
+  .app-icon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(155deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.06) 40%, transparent 56%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Icon Style Modes */
+  .screen[data-icon-mode="dark"] .app-icon {
+    filter: brightness(0.84) saturate(1.1);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.22);
+    background: linear-gradient(160deg, #272b36, #141720) !important;
+  }
+
+  .screen[data-icon-mode="clear-light"] .app-icon {
+    background: rgba(255,255,255,0.24) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,0.48);
+  }
+
+  .screen[data-icon-mode="clear-dark"] .app-icon {
+    background: rgba(18, 22, 34, 0.42) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,0.22);
+  }
+
+  .screen[data-icon-mode="tinted"] .app-icon {
+    background: linear-gradient(155deg, rgba(10,132,255,0.38), rgba(15,24,48,0.72)) !important;
+    border: 1px solid rgba(100,210,255,0.45);
+    filter: saturate(0.85);
+  }
+
+  .app-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.95);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.55);
+    max-width: 72px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-badge {
+    position: absolute;
+    top: -4px;
+    right: 6px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 6;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+
+  /* Jiggle Mode */
+  @keyframes jiggle {
+    0% { transform: rotate(-1.6deg); }
+    50% { transform: rotate(1.6deg); }
+    100% { transform: rotate(-1.6deg); }
+  }
+
+  .edit-mode .app-tile {
+    animation: jiggle 0.28s infinite ease-in-out;
+  }
+
+  .edit-mode .app-tile:nth-child(even) {
+    animation-delay: 0.12s;
+  }
+
+  .tile-remove {
+    display: none;
+    position: absolute;
+    top: -5px;
+    left: 6px;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.6);
+    background: rgba(220,224,235,0.92);
+    color: #111;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    align-items: center;
+    justify-content: center;
+    z-index: 8;
+    cursor: pointer;
+  }
+
+  .edit-mode .tile-remove { display: flex; }
+
+  .edit-toolbar {
+    display: none;
+    padding: 4px 18px 8px;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  .edit-mode .edit-toolbar { display: flex; }
+
+  .pill-btn {
+    border: 1px solid rgba(255,255,255,0.34);
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+
+  .pill-btn.primary {
+    background: var(--accent);
+    border-color: rgba(255,255,255,0.45);
+  }
+
+  /* Page dots + Search pill */
+  .page-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 6px 0 8px;
+    flex-shrink: 0;
+  }
+
+  .page-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.22);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.38);
+    transition: all 0.2s;
+  }
+
+  .dot.active {
+    background: #fff;
+    transform: scale(1.25);
+  }
+
+  /* Dock */
+  .dock-wrap {
+    padding: 0 14px 8px;
+    flex-shrink: 0;
+    z-index: 12;
+  }
+
+  .dock {
+    border-radius: 32px;
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    align-items: center;
+    justify-items: center;
+  }
+
+  /* Home indicator */
+  .home-indicator-wrap {
+    touch-action: none;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    z-index: 160;
+    cursor: pointer;
+  }
+
+  .home-indicator {
+    width: 128px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.88);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    transition: transform 0.15s, width 0.2s;
+  }
+
+  .home-indicator-wrap:hover .home-indicator {
+    width: 142px;
+  }
+
+  /* Lock Screen */
+  .lock-screen {
+    touch-action: pan-y;
+    position: absolute;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    padding: 58px 20px 26px;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    background: rgba(6, 10, 24, 0.22);
+  }
+
+  .lock-screen.unlocked {
+    transform: translateY(-104%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .lock-header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .lock-faceid {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.24);
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+
+  .lock-date {
+    font-size: 16px;
+    font-weight: 600;
+    opacity: 0.92;
+  }
+
+  .lock-time {
+    font-size: 74px;
+    font-weight: 700;
+    letter-spacing: -2.5px;
+    line-height: 1.02;
+    text-shadow: 0 8px 28px rgba(0,0,0,0.38);
+    background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.68));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .notif-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 6px 0;
+    scrollbar-width: none;
+  }
+
+  .notif-list::-webkit-scrollbar { display: none; }
+
+  .notif-card {
+    border-radius: 20px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.2s;
+  }
+
+  .notif-card:hover { transform: scale(1.01); }
+
+  .notif-close {
+    border: none;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 13px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .lock-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 8px 6px;
+  }
+
+  .lock-circle-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.32);
+    background: rgba(20,24,38,0.42);
+    backdrop-filter: blur(20px);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .unlock-btn {
+    border: 1px solid rgba(255,255,255,0.36);
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(20px);
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Control Center Overlay — Authentic iOS 26 Liquid Glass */
+  .control-center {
+    position: absolute;
+    inset: 0;
+    z-index: 130;
+    padding: 52px 16px 26px;
+    background: rgba(8, 12, 24, 0.42);
+    backdrop-filter: blur(42px) saturate(185%);
+    -webkit-backdrop-filter: blur(42px) saturate(185%);
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-28px) scale(0.96);
+    transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    direction: ltr;
+  }
+  .control-center::-webkit-scrollbar { display: none; }
+  .cc-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+  .cc-top-circle {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cc-top-circle:hover { background: rgba(255,255,255,0.24); }
+  .cc-glass-pod {
+    border-radius: 28px;
+    padding: 13px;
+    background: rgba(255,255,255,0.13);
+    border: 1px solid rgba(255,255,255,0.26);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.38);
+  }
+  .cc-main-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .cc-mid-left {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-content: start;
+  }
+  .cc-round-btn {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32);
+    transition: transform 0.14s, background 0.2s, color 0.2s;
+  }
+  .cc-round-btn:active { transform: scale(0.92); }
+  .cc-round-btn.active { background: #fff; color: #111; }
+  .cc-round-btn.rec-on { background: rgba(255,69,58,0.28); border-color: #ff453a; color: #ff453a; }
+  .cc-pill-wide {
+    grid-column: span 2;
+    height: 64px;
+    border-radius: 32px;
+    padding: 0 14px;
+    border: 1px solid rgba(255,255,255,0.24);
+    background: rgba(255,255,255,0.13);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32);
+    transition: background 0.2s, transform 0.14s;
+  }
+  .cc-pill-wide:active { transform: scale(0.96); }
+  .cc-pill-wide.active { background: rgba(191,90,242,0.35); border-color: rgba(191,90,242,0.7); }
+  .cc-pill-icon {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .cc-vsliders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    height: 152px;
+  }
+  .cc-vslider {
+    position: relative;
+    border-radius: 30px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.24);
+    overflow: hidden;
+    cursor: ns-resize;
+    touch-action: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32);
+  }
+  .cc-vslider-fill {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.92);
+    transition: height 0.05s linear;
+    border-radius: 0 0 28px 28px;
+  }
+  .cc-vslider-icon {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 22px;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.35));
+    z-index: 2;
+  }
+  .cc-vslider-val {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.78;
+    pointer-events: none;
+    z-index: 2;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.35);
+  }
+  .cc-bottom-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .control-center.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+
+  .cc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .cc-card {
+    border-radius: 26px;
+    padding: 14px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32);
+  }
+
+  .cc-conn {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .cc-toggle {
+    height: 52px;
+    border-radius: 50%;
+    width: 52px;
+    margin: 0 auto;
+    border: none;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    font-size: 19px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .cc-toggle.on {
+    background: var(--accent);
+    box-shadow: 0 4px 16px rgba(10,132,255,0.45);
+  }
+
+  .cc-toggle.on-green { background: var(--green); box-shadow: 0 4px 16px rgba(48,209,88,0.4); }
+  .cc-toggle.on-orange { background: var(--orange); box-shadow: 0 4px 16px rgba(255,159,10,0.4); }
+  .cc-toggle.on-purple { background: var(--purple); box-shadow: 0 4px 16px rgba(191,90,242,0.4); }
+
+  .cc-sliders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .cc-slider-box {
+    border-radius: 24px;
+    padding: 12px 14px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cc-slider-box input[type="range"] {
+    width: 100%;
+    accent-color: #fff;
+    cursor: pointer;
+  }
+
+  .cc-quick-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .cc-mini-btn {
+    aspect-ratio: 1;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transition: transform 0.15s, background 0.2s;
+  }
+
+  .cc-mini-btn span { font-size: 9.5px; opacity: 0.86; font-weight: 600; }
+  .cc-mini-btn:active { transform: scale(0.93); }
+  .cc-mini-btn.active { background: #fff; color: #111; }
+
+  .icon-mode-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .icon-mode-pills button {
+    flex: 1;
+    min-width: 58px;
+    padding: 7px 6px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .icon-mode-pills button.active {
+    background: #fff;
+    color: #111;
+  }
+
+  /* Folder Modal */
+  .folder-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 105;
+    background: rgba(8, 12, 24, 0.48);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+  }
+
+  .folder-overlay.open { display: flex; }
+
+  .folder-box {
+    width: 100%;
+    max-width: 300px;
+    border-radius: 34px;
+    padding: 22px 18px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px 8px;
+  }
+
+  /* App Switcher */
+  .switcher-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 110;
+    background: rgba(6, 10, 22, 0.62);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    display: none;
+    flex-direction: column;
+    padding: 62px 18px 28px;
+    gap: 14px;
+  }
+
+  .switcher-overlay.open { display: flex; }
+
+  .switcher-cards {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 10px 6px;
+    scrollbar-width: none;
+  }
+
+  .switcher-cards::-webkit-scrollbar { display: none; }
+
+  .sw-card {
+    width: 225px;
+    height: 390px;
+    flex-shrink: 0;
+    border-radius: 30px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    position: relative;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.3);
+    box-shadow: 0 20px 44px rgba(0,0,0,0.42);
+  }
+
+  .sw-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,69,58,0.9);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Active App Window */
+  .app-window {
+    position: absolute;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    background: #101218;
+    color: #fff;
+    transform: scale(0.92) translateY(24px);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .app-window.open {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .app-window.light-app {
+    background: #f2f2f7;
+    color: #111;
+  }
+
+  .app-body {
+    flex: 1;
+    padding-top: 52px;
+    padding-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .app-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 18px 10px;
+    flex-shrink: 0;
+  }
+
+  .app-nav h2 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+  }
+
+  .app-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 16px 16px;
+    scrollbar-width: none;
+  }
+
+  .app-scroll::-webkit-scrollbar { display: none; }
+
+  /* Settings Rows */
+  .settings-group {
+    border-radius: 18px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  .light-app .settings-group {
+    background: #fff;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(128,128,128,0.16);
+    font-size: 14px;
+    gap: 10px;
+  }
+
+  .settings-row:last-child { border-bottom: none; }
+
+  /* iOS Switch */
+  .ios-switch {
+    width: 48px;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(128,128,128,0.4);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.22s;
+  }
+
+  .ios-switch::after {
+    content: "";
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    top: 2px;
+    left: 2px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ios-switch.on { background: var(--green); }
+  .ios-switch.on::after { transform: translateX(20px); }
+
+  /* Calculator */
+  .calc-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 16px;
+    gap: 10px;
+    direction: ltr;
+  }
+
+  .calc-display {
+    text-align: right;
+    font-size: 56px;
+    font-weight: 300;
+    padding: 10px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 11px;
+  }
+
+  .calc-btn {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: none;
+    background: #333338;
+    color: #fff;
+    font-size: 26px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: filter 0.12s, transform 0.1s;
+  }
+
+  .calc-btn:active { filter: brightness(1.35); transform: scale(0.95); }
+  .calc-btn.fn { background: #a5a5a5; color: #111; font-size: 21px; font-weight: 600; }
+  .calc-btn.op { background: #ff9f0a; color: #fff; font-size: 28px; }
+  .calc-btn.zero { grid-column: span 2; aspect-ratio: auto; border-radius: 999px; text-align: left; padding-left: 28px; }
+
+  /* Phone Keypad */
+  .dial-display {
+    text-align: center;
+    font-size: 32px;
+    font-weight: 600;
+    min-height: 44px;
+    letter-spacing: 1px;
+    margin: 6px 0 12px;
+    direction: ltr;
+  }
+
+  .dial-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px 18px;
+    max-width: 280px;
+    margin: 0 auto;
+    direction: ltr;
+  }
+
+  .dial-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 26px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+  }
+
+  .dial-btn small { font-size: 9px; letter-spacing: 1.5px; opacity: 0.65; }
+  .dial-btn:active { background: rgba(255,255,255,0.3); }
+
+  /* Messages */
+  .chat-bubble {
+    max-width: 78%;
+    padding: 9px 13px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.4;
+    margin-bottom: 7px;
+    word-wrap: break-word;
+  }
+
+  .chat-me {
+    background: var(--accent);
+    color: #fff;
+    margin-inline-start: auto;
+    border-bottom-right-radius: 6px;
+  }
+
+  .chat-them {
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    margin-inline-end: auto;
+    border-bottom-left-radius: 6px;
+  }
+
+  /* Camera */
+  .cam-viewfinder {
+    flex: 1;
+    margin: 6px 0;
+    border-radius: 22px;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 30% 40%, rgba(100,210,255,0.45), transparent 55%),
+      radial-gradient(circle at 75% 65%, rgba(255,159,10,0.35), transparent 55%),
+      linear-gradient(155deg, #1b2845, #274060 50%, #10172a);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cam-grid-lines {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, transparent 33.2%, rgba(255,255,255,0.2) 33.3%, transparent 33.5%, transparent 66.5%, rgba(255,255,255,0.2) 66.6%, transparent 66.8%),
+      linear-gradient(to bottom, transparent 33.2%, rgba(255,255,255,0.2) 33.3%, transparent 33.5%, transparent 66.5%, rgba(255,255,255,0.2) 66.6%, transparent 66.8%);
+    pointer-events: none;
+  }
+
+  .cam-flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s;
+  }
+
+  .cam-shutter {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    padding: 4px;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cam-shutter::after {
+    content: "";
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.1s;
+  }
+
+  .cam-shutter:active::after { transform: scale(0.86); }
+
+  /* Tabs inside apps */
+  .seg-tabs {
+    display: flex;
+    background: rgba(255,255,255,0.1);
+    padding: 3px;
+    border-radius: 12px;
+    margin: 0 16px 12px;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .seg-tabs button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.75);
+    padding: 7px 6px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+
+  .seg-tabs button.active {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+  }
+
+  /* App Library */
+  .search-input {
+    width: 100%;
+    border: 1px solid rgba(255,255,255,0.24);
+    background: rgba(255,255,255,0.16);
+    backdrop-filter: blur(18px);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 12px;
+  }
+
+  .search-input::placeholder { color: rgba(255,255,255,0.65); }
+
+  .lib-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .lib-card {
+    border-radius: 24px;
+    padding: 12px;
+  }
+
+  .lib-mini-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .lib-mini-icon {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 22px;
+    position: relative;
+  }
+
+  .folder-preview {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    border-radius: 17px;
+    padding: 6px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: rgba(255,255,255,0.22);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.34);
+  }
+
+  .folder-preview div {
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+  }
+
+  /* Modal toast inside screen */
+  .screen-toast {
+    position: absolute;
+    bottom: 92px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(22, 24, 34, 0.9);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.22);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    z-index: 180;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s;
+    white-space: nowrap;
+  }
+
+  .screen-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .wallpaper-swatch {
+    width: 100%;
+    height: 76px;
+    border-radius: 16px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .wallpaper-swatch.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .photo-item {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 6px;
+    font-size: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="iphone-frame" id="iphoneFrame">
+    <div class="screen rtl-mode" id="screen" data-icon-mode="default">
+      <!-- Wallpaper -->
+      <div class="wallpaper wp-aurora" id="wallpaper"></div>
+
+      <!-- Status Bar -->
+      <div class="status-bar">
+        <div class="status-left" id="btnLockFromStatus" title="Notifications & Lock Screen">
+          <span id="statusTime">09:41</span>
+        </div>
+        <div class="status-right" id="btnControlCenter" title="Control Center">
+          <span id="statusNet" style="font-size:11px;">5G</span>
+          <span id="statusWifi" style="font-size:12px;">📶</span>
+          <div class="battery-pill"><div class="battery-fill" id="batteryFill"></div></div>
+        </div>
+      </div>
+
+      <!-- Dynamic Island -->
+      <div class="dynamic-island" id="dynamicIsland">
+        <div class="di-dot"></div>
+        <div class="di-eq paused" id="diEq"><span></span><span></span><span></span></div>
+      </div>
+
+      <!-- Subtle Gesture Guide -->
+      <div class="gesture-hint" id="gestureHint">
+        <span id="hintLeft">↙ اسحب من الشمال: القفل والإشعارات</span>
+        <span id="hintRight">اسحب من اليمين: مركز التحكم ↘</span>
+      </div>
+
+      <!-- Edit Mode Toolbar -->
+      <div class="edit-toolbar">
+        <button class="pill-btn" id="btnAddSampleWidget">+ تغيير الخلفية</button>
+        <button class="pill-btn primary" id="btnDoneEdit">تم ✓</button>
+      </div>
+
+      <!-- Home Container -->
+      <div class="home-container" id="homeContainer">
+        <div class="pages-track" id="pagesTrack">
+          <!-- Page 0: Today View (Widgets) -->
+          <div class="home-page" id="pageWidgets">
+            <div class="widget-grid">
+              <div class="widget glass widget-wide" data-open="weather">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div>
+                    <div style="font-size:13px;opacity:0.85;" id="wCity">القاهرة</div>
+                    <div style="font-size:38px;font-weight:300;line-height:1.1;">24°</div>
+                    <div style="font-size:12px;opacity:0.8;" id="wCond">صافي غالباً • معاينة</div>
+                  </div>
+                  <div style="font-size:48px;">☀️</div>
+                </div>
+              </div>
+              <div class="widget glass" data-open="clock">
+                <div style="font-size:11px;font-weight:700;color:#ff9f0a;margin-bottom:4px;">التقويم</div>
+                <div style="font-size:13px;font-weight:700;" id="wWeekday">الأحد</div>
+                <div style="font-size:34px;font-weight:700;line-height:1.05;" id="wDayNum">28</div>
+                <div style="font-size:11px;opacity:0.75;margin-top:4px;" id="wMonth">ديسمبر</div>
+              </div>
+              <div class="widget glass" data-open="settings">
+                <div style="font-size:11px;font-weight:700;color:#30d158;margin-bottom:8px;">البطارية</div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="width:46px;height:46px;border-radius:50%;border:5px solid #30d158;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;">86%</div>
+                  <div style="font-size:11px;opacity:0.82;">iPhone<br>ممتازة</div>
+                </div>
+              </div>
+              <div class="widget glass widget-wide" data-open="notes">
+                <div style="font-size:11px;font-weight:700;color:#ffd60a;margin-bottom:6px;">📝 أحدث الملاحظات</div>
+                <div style="font-size:13px;opacity:0.9;" id="wNotePreview">اضغط لإضافة أو تعديل ملاحظاتك بسرعة.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 1: Main Home Screen -->
+          <div class="home-page" id="pageMain">
+            <div class="app-grid" id="homeAppGrid"></div>
+          </div>
+
+          <!-- Page 2: App Library -->
+          <div class="home-page" id="pageLibrary">
+            <input type="text" class="search-input" id="libSearch" placeholder="ابحث في مكتبة التطبيقات...">
+            <div class="lib-grid" id="libGrid"></div>
+          </div>
+        </div>
+
+        <!-- Page Dots / Quick Jump -->
+        <div class="page-controls">
+          <div class="page-pill" id="pagePill">
+            <span class="dot" data-page="0" title="Widgets"></span>
+            <span class="dot active" data-page="1" title="Home"></span>
+            <span class="dot" data-page="2" title="Library"></span>
+            <span id="pagePillLabel" style="margin-inline-start:4px;">بحث</span>
+          </div>
+        </div>
+
+        <!-- Dock -->
+        <div class="dock-wrap">
+          <div class="dock glass" id="dockGrid"></div>
+        </div>
+      </div>
+
+      <!-- Folder Overlay -->
+      <div class="folder-overlay" id="folderOverlay">
+        <div style="font-size:26px;font-weight:700;" id="folderTitle">الأدوات</div>
+        <div class="folder-box glass" id="folderGrid"></div>
+        <button class="pill-btn" id="btnCloseFolder">إغلاق</button>
+      </div>
+
+      <!-- App Switcher -->
+      <div class="switcher-overlay" id="switcherOverlay">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="font-size:20px;">التطبيقات المفتوحة</h3>
+          <button class="pill-btn" id="btnClearSwitcher">إغلاق الكل</button>
+        </div>
+        <div class="switcher-cards" id="switcherCards"></div>
+        <button class="pill-btn" id="btnCloseSwitcher" style="align-self:center;">العودة للرئيسية</button>
+      </div>
+
+      <!-- Lock Screen & Notifications -->
+      <div class="lock-screen unlocked" id="lockScreen">
+        <div class="lock-header">
+          <div class="lock-faceid" id="btnFaceId">
+            <span id="faceIdIcon">🔓</span>
+            <span id="faceIdText">Face ID • اضغط للفتح</span>
+          </div>
+          <div class="lock-date" id="lockDate">الأحد 28 ديسمبر</div>
+          <div class="lock-time" id="lockTime">09:41</div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 4px;">
+          <span style="font-size:13px;font-weight:700;opacity:0.9;">مركز الإشعارات</span>
+          <div style="display:flex;gap:6px;">
+            <button class="pill-btn" style="padding:4px 10px;font-size:11px;" id="btnSimNotif">+ إشعار</button>
+            <button class="pill-btn" style="padding:4px 10px;font-size:11px;" id="btnClearNotifs">مسح الكل</button>
+          </div>
+        </div>
+
+        <div class="notif-list" id="notifList"></div>
+
+        <div class="lock-actions">
+          <button class="lock-circle-btn" id="lockFlashBtn" title="Flashlight">🔦</button>
+          <button class="unlock-btn" id="btnUnlock">اسحب أو اضغط للفتح ↑</button>
+          <button class="lock-circle-btn" id="lockCamBtn" title="Camera">📷</button>
+        </div>
+      </div>
+
+      <!-- Control Center — Authentic iPhone Layout -->
+      <div class="control-center" id="controlCenter">
+        <div class="cc-topbar">
+          <button class="cc-top-circle" id="btnCloseCC" title="Close">✕</button>
+          <div style="font-size:12px;font-weight:700;opacity:0.78;">مركز التحكم</div>
+          <button class="cc-top-circle" id="ccPowerBtn" title="Lock">⏻</button>
+        </div>
+
+        <!-- Top Pods: Connectivity 2x2 + Now Playing -->
+        <div class="cc-grid">
+          <div class="cc-glass-pod cc-conn">
+            <button class="cc-toggle" id="togAirplane" title="Airplane Mode">✈️</button>
+            <button class="cc-toggle on-green" id="togCellular" title="Cellular">📶</button>
+            <button class="cc-toggle on" id="togWifi" title="Wi-Fi">📡</button>
+            <button class="cc-toggle on" id="togBt" title="Bluetooth">ᛒ</button>
+          </div>
+          <div class="cc-glass-pod" style="display:flex;flex-direction:column;justify-content:space-between;min-height:142px;">
+            <div style="display:flex;align-items:center;gap:9px;">
+              <div style="width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#0a84ff,#bf5af2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">🎵</div>
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="ccTrackTitle">Midnight Glass</div>
+                <div style="font-size:10.5px;opacity:0.68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="ccTrackArtist">Ambient Synth</div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-around;align-items:center;margin-top:8px;">
+              <button style="border:none;background:transparent;color:#fff;font-size:18px;cursor:pointer;" id="ccPrev">⏮</button>
+              <button style="border:none;background:transparent;color:#fff;font-size:24px;cursor:pointer;" id="ccPlay">▶</button>
+              <button style="border:none;background:transparent;color:#fff;font-size:18px;cursor:pointer;" id="ccNext">⏭</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle: Orientation/Silent + Focus pill vs. Tall Vertical Brightness & Volume Sliders -->
+        <div class="cc-main-split">
+          <div class="cc-mid-left">
+            <button class="cc-round-btn" id="ccOrient" title="Rotation Lock">🔄</button>
+            <button class="cc-round-btn" id="ccSilent" title="Silent Mode">🔔</button>
+            <button class="cc-pill-wide" id="ccFocus">
+              <div class="cc-pill-icon">🌙</div>
+              <span>التركيز</span>
+            </button>
+          </div>
+          <div class="cc-vsliders">
+            <div class="cc-vslider" id="brightVSlider" title="Drag up/down for Brightness">
+              <div class="cc-vslider-fill" id="brightFill" style="height:100%;"></div>
+              <div class="cc-vslider-val" id="brightVal">100%</div>
+              <div class="cc-vslider-icon">☀️</div>
+            </div>
+            <div class="cc-vslider" id="volVSlider" title="Drag up/down for Volume">
+              <div class="cc-vslider-fill" id="volFill" style="height:70%;"></div>
+              <div class="cc-vslider-val" id="volVal">70%</div>
+              <div class="cc-vslider-icon">🔊</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Circular Quick Actions (Real iPhone Row) -->
+        <div class="cc-bottom-row">
+          <button class="cc-round-btn" id="ccFlash" title="Flashlight">🔦</button>
+          <button class="cc-round-btn" id="ccTimer" title="Timer">⏱️</button>
+          <button class="cc-round-btn" id="ccCalc" title="Calculator">🧮</button>
+          <button class="cc-round-btn" id="ccCam" title="Camera">📷</button>
+        </div>
+
+        <div class="cc-bottom-row">
+          <button class="cc-round-btn" id="ccRec" title="Screen Recording">⏺</button>
+          <button class="cc-round-btn" id="ccLowPow" title="Low Power Mode">🔋</button>
+          <button class="cc-round-btn" id="ccNotifJump" title="Notifications">✉️</button>
+          <button class="cc-round-btn" id="ccSettingsJump" title="Settings">⚙️</button>
+        </div>
+
+        <!-- Liquid Glass Icon Style Switcher -->
+        <div class="cc-glass-pod" style="padding:11px 12px;">
+          <div style="font-size:11px;font-weight:700;margin-bottom:7px;opacity:0.85;text-align:center;">ستايل الأيقونات (Liquid Glass)</div>
+          <div class="icon-mode-pills" id="ccIconModes">
+            <button data-mode="default" class="active">افتراضي</button>
+            <button data-mode="dark">داكن</button>
+            <button data-mode="clear-light">شفاف</button>
+            <button data-mode="clear-dark">زجاج</button>
+            <button data-mode="tinted">ملوّن</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active App Window -->
+      <div class="app-window" id="appWindow">
+        <div class="app-body" id="appBody"></div>
+      </div>
+
+      <!-- Toast -->
+      <div class="screen-toast" id="screenToast"></div>
+
+      <!-- Flashlight Overlay -->
+      <div class="flashlight-layer" id="flashlightLayer">
+        <div style="font-size:58px;">🔦</div>
+        <div style="font-size:18px;font-weight:700;">الكشاف شغّال</div>
+        <button id="btnFlashOff">إيقاف الكشاف</button>
+      </div>
+
+      <!-- Brightness Overlay -->
+      <div class="brightness-layer" id="brightnessLayer"></div>
+
+      <!-- Home Indicator -->
+      <div class="home-indicator-wrap" id="homeIndicator" title="Tap: Home • Double-tap: App Switcher">
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Desktop helper bar -->
+  <div class="stage-tools">
+    <button id="stLock">🔒 القفل</button>
+    <button id="stCC">🎛 مركز التحكم</button>
+    <button id="stSwitcher">🗂 المفتوحة</button>
+    <button id="stEdit">✎ ترتيب</button>
+    <button id="stLang">EN / عربي</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Safe Storage ---------- */
+  const store = {
+    get(k, fallback) {
+      try {
+        const v = localStorage.getItem('ios26_' + k);
+        return v ? JSON.parse(v) : fallback;
+      } catch { return fallback; }
+    },
+    set(k, v) {
+      try { localStorage.setItem('ios26_' + k, JSON.stringify(v)); } catch {}
+    }
+  };
+
+  /* ---------- State ---------- */
+  const state = {
+    lang: store.get('lang', 'ar'),
+    wallpaper: store.get('wallpaper', 'wp-aurora'),
+    iconMode: store.get('iconMode', 'default'),
+    haptics: store.get('haptics', true),
+    brightness: 100,
+    volume: 70,
+    wifi: true,
+    cellular: true,
+    bluetooth: true,
+    airplane: false,
+    flashOn: false,
+    page: 1,
+    editMode: false,
+    locked: false,
+    ccOpen: false,
+    activeApp: null,
+    openApps: [],
+    appOrder: store.get('appOrder', ['phone','messages','safari','music','camera','photos','clock','weather','notes','calculator','settings','folder_tools']),
+    hiddenApps: store.get('hiddenApps', []),
+    badges: { messages: 2, phone: 1, settings: 0 },
+    notifications: [
+      { id: 1, app: 'messages', title: 'الرسائل • عمر', body: 'وصلت تجربة iOS 26 الجديدة؟ شكلها رهيب!', time: 'الآن', icon: '💬' },
+      { id: 2, app: 'weather', title: 'الطقس • القاهرة', body: 'جو لطيف النهاردة • 24° صافي غالباً', time: 'من 8 د', icon: '☀️' }
+    ],
+    chats: store.get('chats', [
+      { id: 'omar', name: 'عمر', avatar: '🧑‍💻', messages: [
+        { me: false, text: 'أهلاً! جربت شكل الآيفون الجديد؟' },
+        { me: true, text: 'أيوه لسه بحوّل التلفون لـ iOS 26!' }
+      ]},
+      { id: 'sara', name: 'سارة', avatar: '👩‍🎨', messages: [
+        { me: false, text: 'ابعتلي سكرين شوت لما تخلص التصميم' }
+      ]}
+    ]),
+    activeChatId: 'omar',
+    notes: store.get('notes', [
+      { id: 1, title: 'خطة تحويل التلفون لآيفون', body: 'تجربة الجزيرة التفاعلية، ترتيب الأيقونات، واختيار خلفية Liquid Glass.' },
+      { id: 2, title: 'أفكار إضافية', body: 'تعديل مركز التحكم واختبار المؤقت والموسيقى.' }
+    ]),
+    activeNoteId: 1,
+    photos: store.get('photos', [
+      { id: 1, bg: 'linear-gradient(135deg,#0a84ff,#5e5ce6,#bf5af2)', label: 'Aurora', fav: true },
+      { id: 2, bg: 'linear-gradient(135deg,#ff9f0a,#ff375f,#5e5ce6)', label: 'Sunset', fav: false },
+      { id: 3, bg: 'linear-gradient(135deg,#30d158,#00c7be,#0a84ff)', label: 'Coast', fav: false },
+      { id: 4, bg: 'linear-gradient(135deg,#1d2b64,#f8cdda)', label: 'Glass', fav: true },
+      { id: 5, bg: 'linear-gradient(135deg,#141e30,#243b55,#64d2ff)', label: 'Night', fav: false },
+      { id: 6, bg: 'linear-gradient(135deg,#ff5e7e,#ffbd59)', label: 'Warm', fav: false }
+    ]),
+    selectedPhoto: null,
+    /* Music */
+    tracks: [
+      { title: 'Midnight Glass', artist: 'Ambient Synth', icon: '🌌', bg: 'linear-gradient(135deg,#0a84ff,#bf5af2)', freq: 261.63 },
+      { title: 'Liquid Horizon', artist: 'Chill Waves', icon: '🌊', bg: 'linear-gradient(135deg,#00c7be,#0a84ff)', freq: 293.66 },
+      { title: 'Titanium Dusk', artist: 'Lo-Fi Beats', icon: '🌇', bg: 'linear-gradient(135deg,#ff9f0a,#ff375f)', freq: 329.63 },
+      { title: 'Aurora Drift', artist: 'Night Echo', icon: '✨', bg: 'linear-gradient(135deg,#5e5ce6,#30d158)', freq: 349.23 }
+    ],
+    trackIdx: 0,
+    isPlaying: false,
+    /* Clock */
+    clockTab: 'timer',
+    timerSec: 60,
+    timerRunning: false,
+    timerHandle: null,
+    swMs: 0,
+    swRunning: false,
+    swHandle: null,
+    swLaps: [],
+    /* Phone */
+    dialNum: '',
+    callingName: null,
+    callSec: 0,
+    callHandle: null,
+    /* Camera */
+    camMode: 'صورة',
+    camZoom: '1×',
+    /* Weather */
+    cityIdx: 0,
+    cities: [
+      { name: 'القاهرة', temp: 24, cond: 'صافي غالباً', hi: 26, lo: 14, icon: '☀️' },
+      { name: 'المنصورة', temp: 22, cond: 'نسيم خفيف', hi: 24, lo: 13, icon: '🌤️' },
+      { name: 'الإسكندرية', temp: 20, cond: 'غائم جزئياً', hi: 22, lo: 15, icon: '⛅' },
+      { name: 'الرياض', temp: 27, cond: 'مشمس', hi: 29, lo: 16, icon: '☀️' },
+      { name: 'دبي', temp: 26, cond: 'صافي', hi: 28, lo: 19, icon: '🌤️' }
+    ],
+    /* Safari */
+    safariUrl: 'apple.com/ios/ios-26',
+    /* Calculator */
+    calcVal: '0',
+    calcPrev: null,
+    calcOp: null,
+    calcNew: true,
+    /* Dynamic Island */
+    diExpanded: false,
+    diToast: null,
+    diToastTimer: null
+  };
+
+  /* ---------- Apps Definition (Authentic crisp SVG Icons) ---------- */
+  const APPS = {
+    phone: {
+      name: 'الهاتف', en: 'Phone', cat: 'التواصل', bg: 'linear-gradient(180deg,#67ec7a,#24c845)',
+      svg: `<svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.2 15.2 0 006.6 6.6l2.2-2.2a1 1 0 011-.25c1.12.37 2.33.57 3.6.57a1 1 0 011 1V20a1 1 0 01-1 1C10.6 21 3 13.4 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.27.2 2.48.57 3.6a1 1 0 01-.25 1l-2.22 2.2z"/></svg>`
+    },
+    messages: {
+      name: 'الرسائل', en: 'Messages', cat: 'التواصل', bg: 'linear-gradient(180deg,#6bf27f,#20c844)',
+      svg: `<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.5 1.3 4.8 3.4 6.4-.2 1.2-.8 2.4-1.5 3.1 1.8-.1 3.6-.8 4.9-1.7 1 .3 2.1.4 3.2.4 5.5 0 10-3.8 10-8.5S17.5 3 12 3z"/></svg>`
+    },
+    safari: {
+      name: 'سفاري', en: 'Safari', cat: 'التواصل', bg: 'linear-gradient(180deg,#3ac7ff,#0a7aff)',
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M16.2 7.8l-2.4 6-6 2.4 2.4-6 6-2.4z" fill="#fff" stroke="none"/></svg>`
+    },
+    music: {
+      name: 'الموسيقى', en: 'Music', cat: 'الوسائط', bg: 'linear-gradient(180deg,#fc5c7d,#fa233b)',
+      svg: `<svg viewBox="0 0 24 24" fill="#fff"><path d="M18 3v12.5a3.5 3.5 0 11-2-3.16V7l-8 1.6v8.9a3.5 3.5 0 11-2-3.16V6.5a1 1 0 01.8-.98l10-2A1 1 0 0118 3z"/></svg>`
+    },
+    camera: {
+      name: 'الكاميرا', en: 'Camera', cat: 'الوسائط', bg: 'linear-gradient(180deg,#e5e5ea,#8e8e93)',
+      svg: `<svg viewBox="0 0 24 24" fill="#1c1c1e"><path d="M9 4l-1.8 2H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-3.2L15 4H9zm3 14a5 5 0 110-10 5 5 0 010 10zm0-2.2a2.8 2.8 0 100-5.6 2.8 2.8 0 000 5.6z"/></svg>`
+    },
+    photos: {
+      name: 'الصور', en: 'Photos', cat: 'الوسائط', bg: 'linear-gradient(180deg,#ffffff,#f2f2f7)',
+      svg: `<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="3" ry="5" fill="#ff9f0a" opacity=".85"/><ellipse cx="12" cy="17" rx="3" ry="5" fill="#0a84ff" opacity=".85"/><ellipse cx="7" cy="12" rx="5" ry="3" fill="#ff453a" opacity=".85"/><ellipse cx="17" cy="12" rx="5" ry="3" fill="#30d158" opacity=".85"/></svg>`
+    },
+    clock: {
+      name: 'الساعة', en: 'Clock', cat: 'الأدوات', bg: 'linear-gradient(180deg,#2c2c2e,#000000)',
+      svg: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#fff"/><path d="M12 6.5V12l4 2.5" stroke="#111" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="#ff9f0a"/></svg>`
+    },
+    weather: {
+      name: 'الطقس', en: 'Weather', cat: 'الأدوات', bg: 'linear-gradient(180deg,#4eb5ff,#1b6fd6)',
+      svg: `<svg viewBox="0 0 24 24"><circle cx="15" cy="9" r="4" fill="#ffd60a"/><path d="M7 18h10a3.5 3.5 0 00.5-6.96A4.8 4.8 0 008.2 9.4 3.8 3.8 0 007 18z" fill="#fff"/></svg>`
+    },
+    notes: {
+      name: 'الملاحظات', en: 'Notes', cat: 'الإنتاجية', bg: 'linear-gradient(180deg,#ffd60a,#f5b700)',
+      svg: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="#fff"/><rect x="3" y="4" width="18" height="5" rx="2" fill="#f5b700"/><path d="M6 12h12M6 15.5h8" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round"/></svg>`
+    },
+    calculator: {
+      name: 'الحاسبة', en: 'Calculator', cat: 'الإنتاجية', bg: 'linear-gradient(180deg,#3a3a3c,#1c1c1e)',
+      svg: `<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3.5" fill="#1c1c1e" stroke="#636366" stroke-width="1"/><rect x="6.5" y="5.5" width="11" height="3.2" rx="1" fill="#8e8e93"/><circle cx="8" cy="12" r="1.4" fill="#d1d1d6"/><circle cx="12" cy="12" r="1.4" fill="#d1d1d6"/><circle cx="16" cy="12" r="1.4" fill="#ff9f0a"/><circle cx="8" cy="16" r="1.4" fill="#d1d1d6"/><circle cx="12" cy="16" r="1.4" fill="#d1d1d6"/><circle cx="16" cy="16" r="1.4" fill="#ff9f0a"/></svg>`
+    },
+    settings: {
+      name: 'الإعدادات', en: 'Settings', cat: 'النظام', bg: 'linear-gradient(180deg,#aeaeb2,#636366)',
+      svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.5v2.3M12 19.2v2.3M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" stroke-linecap="round"/></svg>`
+    },
+    folder_tools: {
+      name: 'أدوات', en: 'Tools', cat: 'النظام', isFolder: true,
+      children: ['calculator', 'notes', 'clock', 'weather']
+    }
+  };
+
+  const DOCK_APPS = ['phone', 'safari', 'messages', 'music'];
+
+  /* ---------- Web Audio Synth (Optional gentle music) ---------- */
+  let audioCtx = null;
+  let audioOsc = null;
+  let audioGain = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+  }
+
+  function updateAudioPlayback() {
+    try {
+      if (state.isPlaying) {
+        ensureAudio();
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioOsc) { audioOsc.stop(); audioOsc.disconnect(); }
+        const t = state.tracks[state.trackIdx];
+        audioOsc = audioCtx.createOscillator();
+        audioGain = audioCtx.createGain();
+        audioOsc.type = 'sine';
+        audioOsc.frequency.setValueAtTime(t.freq, audioCtx.currentTime);
+        audioGain.gain.setValueAtTime((state.volume / 100) * 0.045, audioCtx.currentTime);
+        audioOsc.connect(audioGain);
+        audioGain.connect(audioCtx.destination);
+        audioOsc.start();
+      } else if (audioOsc) {
+        audioOsc.stop();
+        audioOsc.disconnect();
+        audioOsc = null;
+      }
+    } catch {}
+  }
+
+  function clickHaptic() {
+    if (!state.haptics) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(10);
+    } catch {}
+  }
+
+  /* ---------- Toast & Dynamic Island ---------- */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('screenToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  }
+
+  function islandToast(msg) {
+    state.diToast = msg;
+    renderDynamicIsland();
+    clearTimeout(state.diToastTimer);
+    state.diToastTimer = setTimeout(() => {
+      state.diToast = null;
+      renderDynamicIsland();
+    }, 2200);
+  }
+
+  function renderDynamicIsland() {
+    const di = document.getElementById('dynamicIsland');
+    di.classList.remove('expanded', 'toast-mode');
+
+    if (state.diToast) {
+      di.classList.add('toast-mode');
+      di.innerHTML = `<div style="width:100%;text-align:center;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${state.diToast}</div>`;
+      return;
+    }
+
+    if (state.diExpanded) {
+      const tr = state.tracks[state.trackIdx];
+      di.classList.add('expanded');
+      di.innerHTML = `
+        <div class="di-expanded-row">
+          <div class="di-art" style="background:${tr.bg};">${tr.icon}</div>
+          <div class="di-meta">
+            <div class="di-title">${tr.title}</div>
+            <div class="di-sub">${state.timerRunning ? '⏱ ' + fmtTime(state.timerSec) + ' • ' : ''}${tr.artist}</div>
+          </div>
+          <div class="di-btns">
+            <button data-di="prev">⏮</button>
+            <button data-di="play">${state.isPlaying ? '⏸' : '▶'}</button>
+            <button data-di="next">⏭</button>
+          </div>
+        </div>`;
+      di.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          const a = b.dataset.di;
+          if (a === 'prev') changeTrack(-1);
+          if (a === 'next') changeTrack(1);
+          if (a === 'play') togglePlay();
+        });
+      });
+      return;
+    }
+
+    const eqCls = state.isPlaying ? 'di-eq' : 'di-eq paused';
+    const rightHtml = state.timerRunning
+      ? `<span style="font-size:10.5px;font-weight:700;color:#ff9f0a;">${fmtTime(state.timerSec)}</span>`
+      : `<div class="${eqCls}"><span></span><span></span><span></span></div>`;
+
+    di.innerHTML = `<div class="di-dot"></div>${rightHtml}`;
+  }
+
+  function togglePlay() {
+    state.isPlaying = !state.isPlaying;
+    updateAudioPlayback();
+    syncMediaUI();
+  }
+
+  function changeTrack(dir) {
+    state.trackIdx = (state.trackIdx + dir + state.tracks.length) % state.tracks.length;
+    if (state.isPlaying) updateAudioPlayback();
+    syncMediaUI();
+  }
+
+  function syncMediaUI() {
+    const tr = state.tracks[state.trackIdx];
+    document.getElementById('ccTrackTitle').textContent = tr.title;
+    document.getElementById('ccTrackArtist').textContent = tr.artist;
+    document.getElementById('ccPlay').textContent = state.isPlaying ? '⏸' : '▶';
+    renderDynamicIsland();
+    if (state.activeApp === 'music') renderActiveApp();
+  }
+
+  /* ---------- Time & Date ---------- */
+  function fmtTime(s) {
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+  }
+
+  function updateClocks() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const tStr = `${hh}:${mm}`;
+    document.getElementById('statusTime').textContent = tStr;
+    document.getElementById('lockTime').textContent = tStr;
+
+    const arDays = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+    const arMonths = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    const enDays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const enMonths = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+    const isAr = state.lang === 'ar';
+    const dayName = (isAr ? arDays : enDays)[now.getDay()];
+    const monName = (isAr ? arMonths : enMonths)[now.getMonth()];
+    document.getElementById('lockDate').textContent = `${dayName} ${now.getDate()} ${monName}`;
+    document.getElementById('wWeekday').textContent = dayName;
+    document.getElementById('wDayNum').textContent = now.getDate();
+    document.getElementById('wMonth').textContent = monName;
+  }
+
+  /* ---------- Home Screen, Dock, Library ---------- */
+  function appName(id) {
+    const a = APPS[id];
+    if (!a) return id;
+    return state.lang === 'ar' ? a.name : a.en;
+  }
+
+  function renderHome() {
+    const grid = document.getElementById('homeAppGrid');
+    const visible = state.appOrder.filter(id => !state.hiddenApps.includes(id));
+
+    grid.innerHTML = visible.map(id => {
+      const a = APPS[id];
+      const badge = state.badges[id] > 0 ? `<div class="app-badge">${state.badges[id]}</div>` : '';
+      if (a.isFolder) {
+        const mini = a.children.slice(0,4).map(cid =>
+          `<div style="background:${APPS[cid].bg};">${cid==='calculator'?'🧮':cid==='notes'?'📝':cid==='clock'?'⏰':'☀️'}</div>`
+        ).join('');
+        return `
+          <div class="app-tile" data-open="${id}">
+            <div class="folder-preview">${mini}</div>
+            <span class="app-label">${appName(id)}</span>
+          </div>`;
+      }
+      return `
+        <div class="app-tile" data-open="${id}">
+          ${badge}
+          <button class="tile-remove" data-hide="${id}" title="Hide to App Library">−</button>
+          <div class="app-icon" style="background:${a.bg};">${a.svg}</div>
+          <span class="app-label">${appName(id)}</span>
+        </div>`;
+    }).join('');
+
+    // Long press for edit mode + click open
+    grid.querySelectorAll('.app-tile').forEach(tile => {
+      let pressTimer = null;
+      const openId = tile.dataset.open;
+      tile.addEventListener('pointerdown', () => {
+        if (state.editMode) return;
+        pressTimer = setTimeout(() => {
+          state.editMode = true;
+          document.getElementById('screen').classList.add('edit-mode');
+          clickHaptic();
+          showToast(state.lang==='ar' ? 'وضع الترتيب: اضغط − للإخفاء' : 'Edit mode active');
+        }, 550);
+      });
+      tile.addEventListener('pointerup', () => clearTimeout(pressTimer));
+      tile.addEventListener('pointerleave', () => clearTimeout(pressTimer));
+      tile.addEventListener('click', e => {
+        if (e.target.dataset.hide) {
+          e.stopPropagation();
+          hideApp(e.target.dataset.hide);
+          return;
+        }
+        if (state.editMode) return;
+        if (openId === 'folder_tools') openFolder('folder_tools');
+        else openApp(openId);
+      });
+    });
+
+    // Dock
+    const dock = document.getElementById('dockGrid');
+    dock.innerHTML = DOCK_APPS.map(id => {
+      const a = APPS[id];
+      const badge = state.badges[id] > 0 ? `<div class="app-badge">${state.badges[id]}</div>` : '';
+      return `
+        <div class="app-tile" data-dock="${id}">
+          ${badge}
+          <div class="app-icon" style="background:${a.bg};">${a.svg}</div>
+        </div>`;
+    }).join('');
+    dock.querySelectorAll('.app-tile').forEach(t => {
+      t.addEventListener('click', () => openApp(t.dataset.dock));
+    });
+
+    // Note widget preview
+    const firstNote = state.notes[0];
+    document.getElementById('wNotePreview').textContent = firstNote ? firstNote.title : (state.lang==='ar'?'لا توجد ملاحظات بعد':'No notes yet');
+
+    renderLibrary();
+  }
+
+  function hideApp(id) {
+    if (!state.hiddenApps.includes(id)) {
+      state.hiddenApps.push(id);
+      store.set('hiddenApps', state.hiddenApps);
+      renderHome();
+      showToast(state.lang==='ar' ? 'تم النقل لمكتبة التطبيقات' : 'Moved to App Library');
+    }
+  }
+
+  function restoreApp(id) {
+    state.hiddenApps = state.hiddenApps.filter(x => x !== id);
+    store.set('hiddenApps', state.hiddenApps);
+    renderHome();
+    showToast(state.lang==='ar' ? 'رجّعنا التطبيق للشاشة الرئيسية' : 'Restored to Home Screen');
+  }
+
+  function renderLibrary() {
+    const q = (document.getElementById('libSearch').value || '').trim().toLowerCase();
+    const groups = {};
+    Object.keys(APPS).filter(id => !APPS[id].isFolder).forEach(id => {
+      const a = APPS[id];
+      if (q && !a.name.toLowerCase().includes(q) && !a.en.toLowerCase().includes(q)) return;
+      if (!groups[a.cat]) groups[a.cat] = [];
+      groups[a.cat].push(id);
+    });
+
+    const el = document.getElementById('libGrid');
+    el.innerHTML = Object.entries(groups).map(([cat, ids]) => `
+      <div class="lib-card glass">
+        <div class="lib-mini-grid">
+          ${ids.map(id => {
+            const isHidden = state.hiddenApps.includes(id);
+            return `<div class="lib-mini-icon" style="background:${APPS[id].bg};" data-lib="${id}" title="${appName(id)}">
+              <div style="width:26px;height:26px;">${APPS[id].svg}</div>
+              ${isHidden ? `<span style="position:absolute;top:-3px;right:-3px;background:#0a84ff;color:#fff;font-size:10px;border-radius:999px;padding:1px 4px;">+</span>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+        <div style="font-size:11.5px;font-weight:700;text-align:center;">${cat}</div>
+      </div>`).join('');
+
+    el.querySelectorAll('[data-lib]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.lib;
+        if (state.hiddenApps.includes(id)) restoreApp(id);
+        openApp(id);
+      });
+    });
+  }
+
+  function goToPage(p) {
+    state.page = Math.max(0, Math.min(2, p));
+    document.getElementById('pagesTrack').style.transform = `translateX(${-state.page * 100}%)`;
+    document.querySelectorAll('#pagePill .dot').forEach((d, idx) => d.classList.toggle('active', idx === state.page));
+    const labels = state.lang==='ar' ? ['ويدجت', 'بحث', 'المكتبة'] : ['Widgets', 'Search', 'Library'];
+    document.getElementById('pagePillLabel').textContent = labels[state.page];
+  }
+
+  /* ---------- Folder ---------- */
+  function openFolder(id) {
+    const f = APPS[id];
+    document.getElementById('folderTitle').textContent = appName(id);
+    const grid = document.getElementById('folderGrid');
+    grid.innerHTML = f.children.map(cid => `
+      <div class="app-tile" data-fopen="${cid}">
+        <div class="app-icon" style="background:${APPS[cid].bg};">${APPS[cid].svg}</div>
+        <span class="app-label">${appName(cid)}</span>
+      </div>`).join('');
+    grid.querySelectorAll('[data-fopen]').forEach(t => {
+      t.addEventListener('click', () => {
+        document.getElementById('folderOverlay').classList.remove('open');
+        openApp(t.dataset.fopen);
+      });
+    });
+    document.getElementById('folderOverlay').classList.add('open');
+  }
+
+  /* ---------- Lock Screen & Notifications ---------- */
+  function renderNotifications() {
+    const list = document.getElementById('notifList');
+    if (state.notifications.length === 0) {
+      list.innerHTML = `<div style="text-align:center;opacity:0.65;margin-top:40px;font-size:13px;">${state.lang==='ar'?'مفيش إشعارات جديدة':'No older notifications'}</div>`;
+      return;
+    }
+    list.innerHTML = state.notifications.map(n => `
+      <div class="notif-card glass-dark" data-napp="${n.app}">
+        <div style="font-size:24px;">${n.icon}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
+            <span>${n.title}</span><span style="opacity:0.6;">${n.time}</span>
+          </div>
+          <div style="font-size:12.5px;opacity:0.88;margin-top:2px;">${n.body}</div>
+        </div>
+        <button class="notif-close" data-ndel="${n.id}">×</button>
+      </div>`).join('');
+
+    list.querySelectorAll('.notif-close').forEach(b => {
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        const id = Number(b.dataset.ndel);
+        state.notifications = state.notifications.filter(x => x.id !== id);
+        renderNotifications();
+      });
+    });
+    list.querySelectorAll('.notif-card').forEach(c => {
+      c.addEventListener('click', () => {
+        unlockPhone();
+        openApp(c.dataset.napp);
+      });
+    });
+  }
+
+  function lockPhone() {
+    state.locked = true;
+    state.ccOpen = false;
+    document.getElementById('controlCenter').classList.remove('open');
+    document.getElementById('lockScreen').classList.remove('unlocked');
+    renderNotifications();
+    clickHaptic();
+  }
+
+  function unlockPhone() {
+    state.locked = false;
+    document.getElementById('lockScreen').classList.add('unlocked');
+    islandToast(state.lang==='ar' ? '🔓 تم الفتح بـ Face ID' : '🔓 Unlocked with Face ID');
+    clickHaptic();
+  }
+
+  /* ---------- App Switcher ---------- */
+  function openSwitcher() {
+    const ov = document.getElementById('switcherOverlay');
+    const cards = document.getElementById('switcherCards');
+    if (state.openApps.length === 0) {
+      cards.innerHTML = `<div style="width:100%;text-align:center;opacity:0.7;">${state.lang==='ar'?'مفيش تطبيقات مفتوحة حالياً':'No open apps'}</div>`;
+    } else {
+      cards.innerHTML = state.openApps.map(id => `
+        <div class="sw-card" data-swopen="${id}">
+          <button class="sw-close" data-swclose="${id}">×</button>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="app-icon" style="width:38px;height:38px;border-radius:11px;background:${APPS[id].bg};">${APPS[id].svg}</div>
+            <div style="font-size:15px;font-weight:700;">${appName(id)}</div>
+          </div>
+          <div style="flex:1;margin:16px 0;border-radius:18px;background:${APPS[id].bg};opacity:0.25;display:flex;align-items:center;justify-content:center;font-size:44px;"></div>
+          <div style="text-align:center;font-size:12px;opacity:0.75;">${state.lang==='ar'?'اضغط للاستكمال':'Tap to resume'}</div>
+        </div>`).join('');
+      cards.querySelectorAll('.sw-close').forEach(b => {
+        b.addEventListener('click', e => {
+          e.stopPropagation();
+          state.openApps = state.openApps.filter(x => x !== b.dataset.swclose);
+          if (state.activeApp === b.dataset.swclose) closeActiveApp();
+          openSwitcher();
+        });
+      });
+      cards.querySelectorAll('.sw-card').forEach(c => {
+        c.addEventListener('click', () => {
+          ov.classList.remove('open');
+          openApp(c.dataset.swopen);
+        });
+      });
+    }
+    ov.classList.add('open');
+  }
+
+  /* ---------- Control Center ---------- */
+  function toggleCC(force) {
+    state.ccOpen = typeof force === 'boolean' ? force : !state.ccOpen;
+    document.getElementById('controlCenter').classList.toggle('open', state.ccOpen);
+  }
+
+  /* ---------- Open / Close App ---------- */
+  function openApp(id) {
+    if (!APPS[id] || APPS[id].isFolder) return;
+    clickHaptic();
+    state.activeApp = id;
+    state.ccOpen = false;
+    document.getElementById('controlCenter').classList.remove('open');
+    document.getElementById('switcherOverlay').classList.remove('open');
+    if (state.badges[id]) { state.badges[id] = 0; renderHome(); }
+    if (!state.openApps.includes(id)) state.openApps.unshift(id);
+    renderActiveApp();
+    document.getElementById('appWindow').classList.add('open');
+  }
+
+  function closeActiveApp() {
+    state.activeApp = null;
+    document.getElementById('appWindow').classList.remove('open');
+  }
+
+  /* ---------- Render Each Built-in App ---------- */
+  function renderActiveApp() {
+    const id = state.activeApp;
+    const win = document.getElementById('appWindow');
+    const body = document.getElementById('appBody');
+    if (!id) return;
+    win.classList.remove('light-app');
+
+    /* --- CALCULATOR --- */
+    if (id === 'calculator') {
+      body.innerHTML = `
+        <div class="calc-wrap">
+          <div class="calc-display" id="calcDisp">${state.calcVal}</div>
+          <div class="calc-grid">
+            <button class="calc-btn fn" data-c="AC">AC</button>
+            <button class="calc-btn fn" data-c="±">±</button>
+            <button class="calc-btn fn" data-c="%">%</button>
+            <button class="calc-btn op" data-c="/">÷</button>
+            <button class="calc-btn" data-c="7">7</button>
+            <button class="calc-btn" data-c="8">8</button>
+            <button class="calc-btn" data-c="9">9</button>
+            <button class="calc-btn op" data-c="*">×</button>
+            <button class="calc-btn" data-c="4">4</button>
+            <button class="calc-btn" data-c="5">5</button>
+            <button class="calc-btn" data-c="6">6</button>
+            <button class="calc-btn op" data-c="-">−</button>
+            <button class="calc-btn" data-c="1">1</button>
+            <button class="calc-btn" data-c="2">2</button>
+            <button class="calc-btn" data-c="3">3</button>
+            <button class="calc-btn op" data-c="+">+</button>
+            <button class="calc-btn zero" data-c="0">0</button>
+            <button class="calc-btn" data-c=".">.</button>
+            <button class="calc-btn op" data-c="=">=</button>
+          </div>
+        </div>`;
+      body.querySelectorAll('[data-c]').forEach(btn => {
+        btn.addEventListener('click', () => handleCalc(btn.dataset.c));
+      });
+      return;
+    }
+
+    /* --- PHONE --- */
+    if (id === 'phone') {
+      if (state.callingName) {
+        body.innerHTML = `
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:56px 24px 40px;background:linear-gradient(180deg,#1c2a3a,#0a0e17);">
+            <div style="text-align:center;">
+              <div style="font-size:14px;opacity:0.75;margin-bottom:8px;">جارٍ الاتصال...</div>
+              <div style="font-size:32px;font-weight:700;">${state.callingName}</div>
+              <div style="font-size:16px;opacity:0.8;margin-top:8px;" id="callTimer">${fmtTime(state.callSec)}</div>
+            </div>
+            <button id="btnEndCall" style="width:72px;height:72px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:28px;cursor:pointer;">📵</button>
+          </div>`;
+        document.getElementById('btnEndCall').addEventListener('click', () => {
+          clearInterval(state.callHandle);
+          state.callingName = null;
+          state.callSec = 0;
+          renderActiveApp();
+        });
+        return;
+      }
+
+      const keys = [['1',''],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PQRS'],['8','TUV'],['9','WXYZ'],['*',''],['0','+'],['#','']];
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('phone')}</h2></div>
+        <div class="dial-display">${state.dialNum || ' '}</div>
+        <div class="dial-grid">
+          ${keys.map(([n,s]) => `<button class="dial-btn" data-d="${n}">${n}<small>${s}</small></button>`).join('')}
+        </div>
+        <div style="display:flex;justify-content:center;align-items:center;gap:28px;margin-top:20px;">
+          <div style="width:46px;"></div>
+          <button id="btnPlaceCall" style="width:72px;height:72px;border-radius:50%;border:none;background:var(--green);color:#fff;font-size:28px;cursor:pointer;">📞</button>
+          <button id="btnDelDigit" style="width:46px;height:46px;border-radius:50%;border:none;background:rgba(255,255,255,0.12);color:#fff;font-size:18px;cursor:pointer;">⌫</button>
+        </div>`;
+      body.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+        if (state.dialNum.length < 15) { state.dialNum += b.dataset.d; renderActiveApp(); }
+      }));
+      document.getElementById('btnDelDigit').addEventListener('click', () => {
+        state.dialNum = state.dialNum.slice(0,-1); renderActiveApp();
+      });
+      document.getElementById('btnPlaceCall').addEventListener('click', () => {
+        state.callingName = state.dialNum || 'عمر';
+        state.callSec = 0;
+        clearInterval(state.callHandle);
+        state.callHandle = setInterval(() => {
+          state.callSec++;
+          const ct = document.getElementById('callTimer');
+          if (ct) ct.textContent = fmtTime(state.callSec);
+        }, 1000);
+        renderActiveApp();
+      });
+      return;
+    }
+
+    /* --- MESSAGES --- */
+    if (id === 'messages') {
+      const chat = state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('messages')}</h2><span style="font-size:13px;opacity:0.75;">${chat.avatar} ${chat.name}</span></div>
+        <div style="display:flex;gap:8px;padding:0 16px 10px;overflow-x:auto;flex-shrink:0;">
+          ${state.chats.map(c => `<button class="pill-btn ${c.id===chat.id?'primary':''}" data-chat="${c.id}">${c.avatar} ${c.name}</button>`).join('')}
+        </div>
+        <div class="app-scroll" id="chatScroll" style="display:flex;flex-direction:column;">
+          ${chat.messages.map(m => `<div class="chat-bubble ${m.me?'chat-me':'chat-them'}">${m.text}</div>`).join('')}
+        </div>
+        <div style="display:flex;gap:8px;padding:8px 14px 4px;border-top:1px solid rgba(255,255,255,0.12);flex-shrink:0;">
+          <input type="text" id="chatInput" class="search-input" style="margin:0;flex:1;" placeholder="اكتب رسالة...">
+          <button class="pill-btn primary" id="btnSendMsg">إرسال</button>
+        </div>`;
+      body.querySelectorAll('[data-chat]').forEach(b => b.addEventListener('click', () => {
+        state.activeChatId = b.dataset.chat; renderActiveApp();
+      }));
+      const sendFn = () => {
+        const inp = document.getElementById('chatInput');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        chat.messages.push({ me: true, text: txt });
+        store.set('chats', state.chats);
+        renderActiveApp();
+        setTimeout(() => {
+          chat.messages.push({ me: false, text: 'تمام جداً! وصلتني رسالتك 👍' });
+          store.set('chats', state.chats);
+          if (state.activeApp === 'messages') renderActiveApp();
+          else {
+            state.notifications.unshift({ id: Date.now(), app: 'messages', title: 'الرسائل • ' + chat.name, body: 'تمام جداً! وصلتني رسالتك 👍', time: 'الآن', icon: '💬' });
+            islandToast('💬 رسالة جديدة من ' + chat.name);
+          }
+        }, 950);
+      };
+      document.getElementById('btnSendMsg').addEventListener('click', sendFn);
+      document.getElementById('chatInput').addEventListener('keydown', e => { if (e.key==='Enter') sendFn(); });
+      const sc = document.getElementById('chatScroll');
+      if (sc) sc.scrollTop = sc.scrollHeight;
+      return;
+    }
+
+    /* --- MUSIC --- */
+    if (id === 'music') {
+      const tr = state.tracks[state.trackIdx];
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('music')}</h2></div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:18px;">
+          <div style="width:225px;height:225px;border-radius:30px;background:${tr.bg};display:flex;align-items:center;justify-content:center;font-size:82px;box-shadow:0 24px 55px rgba(0,0,0,0.5);">${tr.icon}</div>
+          <div style="text-align:center;">
+            <div style="font-size:22px;font-weight:800;">${tr.title}</div>
+            <div style="font-size:14px;opacity:0.72;">${tr.artist}</div>
+          </div>
+          <div style="display:flex;gap:22px;align-items:center;">
+            <button class="lock-circle-btn" id="mPrev">⏮</button>
+            <button class="lock-circle-btn" style="width:68px;height:68px;background:#fff;color:#111;font-size:24px;" id="mPlay">${state.isPlaying?'⏸':'▶'}</button>
+            <button class="lock-circle-btn" id="mNext">⏭</button>
+          </div>
+          <div style="width:100%;max-width:290px;">
+            ${state.tracks.map((t,i) => `
+              <div class="settings-row" style="cursor:pointer;border-radius:12px;background:${i===state.trackIdx?'rgba(255,255,255,0.12)':'transparent'};" data-tr="${i}">
+                <span>${t.icon} ${t.title}</span><span style="font-size:11px;opacity:0.6;">${i===state.trackIdx&&state.isPlaying?'يعمل':''}</span>
+              </div>`).join('')}
+          </div>
+        </div>`;
+      document.getElementById('mPlay').addEventListener('click', togglePlay);
+      document.getElementById('mPrev').addEventListener('click', () => changeTrack(-1));
+      document.getElementById('mNext').addEventListener('click', () => changeTrack(1));
+      body.querySelectorAll('[data-tr]').forEach(r => r.addEventListener('click', () => {
+        state.trackIdx = Number(r.dataset.tr);
+        state.isPlaying = true;
+        updateAudioPlayback();
+        syncMediaUI();
+      }));
+      return;
+    }
+
+    /* --- CAMERA --- */
+    if (id === 'camera') {
+      const modes = ['فيديو','صورة','بورتريه','بانوراما'];
+      body.innerHTML = `
+        <div style="flex:1;display:flex;flex-direction:column;padding:6px 14px 10px;background:#000;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px;font-size:12px;">
+            <span>⚡ تلقائي</span><span>HDR</span><span>4K • 60</span>
+          </div>
+          <div class="cam-viewfinder">
+            <div class="cam-grid-lines"></div>
+            <div style="text-align:center;opacity:0.85;z-index:2;">
+              <div style="font-size:46px;">📸</div>
+              <div style="font-size:12px;margin-top:4px;">${state.camMode} • ${state.camZoom}</div>
+            </div>
+            <div class="cam-flash" id="camFlash"></div>
+          </div>
+          <div style="display:flex;justify-content:center;gap:12px;margin:8px 0;">
+            ${['0.5×','1×','3×'].map(z => `<button class="pill-btn ${state.camZoom===z?'primary':''}" style="padding:4px 10px;" data-zoom="${z}">${z}</button>`).join('')}
+          </div>
+          <div style="display:flex;justify-content:center;gap:14px;font-size:12px;margin-bottom:12px;">
+            ${modes.map(m => `<span style="cursor:pointer;color:${state.camMode===m?'#ffd60a':'#fff'};font-weight:${state.camMode===m?'700':'400'};" data-mode="${m}">${m}</span>`).join('')}
+          </div>
+          <div style="display:flex;justify-content:space-around;align-items:center;">
+            <div id="camLastThumb" style="width:46px;height:46px;border-radius:10px;background:${state.photos[0].bg};cursor:pointer;border:1.5px solid rgba(255,255,255,0.4);"></div>
+            <button class="cam-shutter" id="btnShutter"></button>
+            <button class="lock-circle-btn" style="width:46px;height:46px;font-size:18px;" id="btnCamToPhotos">🖼️</button>
+          </div>
+        </div>`;
+      body.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => { state.camZoom = b.dataset.zoom; renderActiveApp(); }));
+      body.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { state.camMode = b.dataset.mode; renderActiveApp(); }));
+      document.getElementById('camLastThumb').addEventListener('click', () => openApp('photos'));
+      document.getElementById('btnCamToPhotos').addEventListener('click', () => openApp('photos'));
+      document.getElementById('btnShutter').addEventListener('click', () => {
+        const fl = document.getElementById('camFlash');
+        fl.style.opacity = '0.95';
+        setTimeout(() => fl.style.opacity = '0', 140);
+        const palettes = [
+          'linear-gradient(135deg,#0a84ff,#00d4b4)',
+          'linear-gradient(135deg,#ff9f0a,#ff375f)',
+          'linear-gradient(135deg,#bf5af2,#5e5ce6)',
+          'linear-gradient(135deg,#30d158,#0a84ff)'
+        ];
+        const bg = palettes[Math.floor(Math.random()*palettes.length)];
+        state.photos.unshift({ id: Date.now(), bg, label: state.camMode + ' ' + new Date().toLocaleTimeString().slice(0,5), fav: false });
+        store.set('photos', state.photos);
+        showToast('تم الحفظ في الصور');
+        clickHaptic();
+        document.getElementById('camLastThumb').style.background = bg;
+      });
+      return;
+    }
+
+    /* --- PHOTOS --- */
+    if (id === 'photos') {
+      if (state.selectedPhoto) {
+        const p = state.photos.find(x => x.id === state.selectedPhoto);
+        if (p) {
+          body.innerHTML = `
+            <div class="app-nav"><button class="pill-btn" id="pBack">رجوع</button><button class="pill-btn" id="pFav">${p.fav?'❤️':'🤍'}</button><button class="pill-btn" id="pDel">🗑</button></div>
+            <div style="flex:1;margin:8px 16px;border-radius:24px;background:${p.bg};display:flex;align-items:flex-end;padding:18px;">
+              <div style="font-size:15px;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,0.4);">${p.label}</div>
+            </div>`;
+          document.getElementById('pBack').addEventListener('click', () => { state.selectedPhoto = null; renderActiveApp(); });
+          document.getElementById('pFav').addEventListener('click', () => { p.fav = !p.fav; store.set('photos', state.photos); renderActiveApp(); });
+          document.getElementById('pDel').addEventListener('click', () => {
+            state.photos = state.photos.filter(x => x.id !== p.id);
+            state.selectedPhoto = null;
+            store.set('photos', state.photos);
+            renderActiveApp();
+          });
+          return;
+        }
+      }
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('photos')}</h2><span style="font-size:12px;opacity:0.7;">${state.photos.length}</span></div>
+        <div class="app-scroll">
+          <div class="photo-grid">
+            ${state.photos.map(p => `<div class="photo-item" style="background:${p.bg};" data-pid="${p.id}">${p.fav?'❤️':''}</div>`).join('')}
+          </div>
+        </div>`;
+      body.querySelectorAll('[data-pid]').forEach(el => el.addEventListener('click', () => {
+        state.selectedPhoto = Number(el.dataset.pid); renderActiveApp();
+      }));
+      return;
+    }
+
+    /* --- CLOCK (World / Timer / Stopwatch) --- */
+    if (id === 'clock') {
+      let content = '';
+      if (state.clockTab === 'world') {
+        const now = new Date();
+        const zones = [
+          ['القاهرة', 0], ['الرياض', 1], ['دبي', 2], ['لندن', -2]
+        ];
+        content = `<div class="settings-group">${zones.map(([n, off]) => {
+          const d = new Date(now.getTime() + off*3600000);
+          return `<div class="settings-row"><strong>${n}</strong><span style="font-size:22px;font-weight:300;direction:ltr;">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span></div>`;
+        }).join('')}</div>`;
+      } else if (state.clockTab === 'timer') {
+        content = `
+          <div style="text-align:center;padding:24px 0;">
+            <div style="font-size:58px;font-weight:200;direction:ltr;" id="timerDisplay">${fmtTime(state.timerSec)}</div>
+            <div style="display:flex;justify-content:center;gap:8px;margin:16px 0;">
+              ${[30,60,180,300].map(s => `<button class="pill-btn" data-tset="${s}">${s>=60?(s/60)+' د':s+' ث'}</button>`).join('')}
+            </div>
+            <div style="display:flex;justify-content:center;gap:14px;">
+              <button class="pill-btn primary" style="padding:12px 26px;font-size:15px;" id="tToggle">${state.timerRunning?'إيقاف':'ابدأ'}</button>
+              <button class="pill-btn" style="padding:12px 20px;" id="tReset">إعادة</button>
+            </div>
+          </div>`;
+      } else {
+        const sec = (state.swMs / 1000).toFixed(2);
+        content = `
+          <div style="text-align:center;padding:20px 0;">
+            <div style="font-size:52px;font-weight:200;direction:ltr;" id="swDisplay">${sec}s</div>
+            <div style="display:flex;justify-content:center;gap:12px;margin:18px 0;">
+              <button class="pill-btn primary" style="padding:12px 24px;" id="swToggle">${state.swRunning?'إيقاف':'ابدأ'}</button>
+              <button class="pill-btn" id="swLap">دورة</button>
+              <button class="pill-btn" id="swReset">تصفير</button>
+            </div>
+            <div class="settings-group">${state.swLaps.map((l,i)=>`<div class="settings-row"><span>دورة ${state.swLaps.length-i}</span><span style="direction:ltr;">${l}s</span></div>`).join('')}</div>
+          </div>`;
+      }
+
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('clock')}</h2></div>
+        <div class="seg-tabs">
+          <button class="${state.clockTab==='world'?'active':''}" data-ct="world">عالمي</button>
+          <button class="${state.clockTab==='timer'?'active':''}" data-ct="timer">المؤقت</button>
+          <button class="${state.clockTab==='sw'?'active':''}" data-ct="sw">ساعة الإيقاف</button>
+        </div>
+        <div class="app-scroll">${content}</div>`;
+
+      body.querySelectorAll('[data-ct]').forEach(b => b.addEventListener('click', () => { state.clockTab = b.dataset.ct; renderActiveApp(); }));
+      body.querySelectorAll('[data-tset]').forEach(b => b.addEventListener('click', () => {
+        clearInterval(state.timerHandle); state.timerRunning = false; state.timerSec = Number(b.dataset.tset); renderDynamicIsland(); renderActiveApp();
+      }));
+      const tTog = document.getElementById('tToggle');
+      if (tTog) tTog.addEventListener('click', () => {
+        if (state.timerRunning) { clearInterval(state.timerHandle); state.timerRunning = false; }
+        else {
+          state.timerRunning = true;
+          state.timerHandle = setInterval(() => {
+            if (state.timerSec > 0) {
+              state.timerSec--;
+              const td = document.getElementById('timerDisplay');
+              if (td) td.textContent = fmtTime(state.timerSec);
+              renderDynamicIsland();
+            } else {
+              clearInterval(state.timerHandle);
+              state.timerRunning = false;
+              islandToast('⏱ انتهى المؤقت!');
+              if (state.activeApp === 'clock') renderActiveApp();
+            }
+          }, 1000);
+        }
+        renderDynamicIsland();
+        renderActiveApp();
+      });
+      const tRes = document.getElementById('tReset');
+      if (tRes) tRes.addEventListener('click', () => {
+        clearInterval(state.timerHandle); state.timerRunning = false; state.timerSec = 60; renderDynamicIsland(); renderActiveApp();
+      });
+      const swTog = document.getElementById('swToggle');
+      if (swTog) swTog.addEventListener('click', () => {
+        if (state.swRunning) { clearInterval(state.swHandle); state.swRunning = false; }
+        else {
+          state.swRunning = true;
+          state.swHandle = setInterval(() => {
+            state.swMs += 50;
+            const sd = document.getElementById('swDisplay');
+            if (sd) sd.textContent = (state.swMs/1000).toFixed(2) + 's';
+          }, 50);
+        }
+        renderActiveApp();
+      });
+      const swLap = document.getElementById('swLap');
+      if (swLap) swLap.addEventListener('click', () => {
+        if (state.swMs > 0) { state.swLaps.unshift((state.swMs/1000).toFixed(2)); renderActiveApp(); }
+      });
+      const swRes = document.getElementById('swReset');
+      if (swRes) swRes.addEventListener('click', () => {
+        clearInterval(state.swHandle); state.swRunning = false; state.swMs = 0; state.swLaps = []; renderActiveApp();
+      });
+      return;
+    }
+
+    /* --- WEATHER --- */
+    if (id === 'weather') {
+      const c = state.cities[state.cityIdx];
+      document.getElementById('wCity').textContent = c.name;
+      document.getElementById('wCond').textContent = `${c.cond} • معاينة`;
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('weather')}</h2></div>
+        <div class="app-scroll">
+          <div style="text-align:center;padding:18px 0;">
+            <div style="font-size:28px;font-weight:700;">${c.name}</div>
+            <div style="font-size:66px;font-weight:200;line-height:1.1;">${c.temp}°</div>
+            <div style="font-size:15px;opacity:0.85;">${c.icon} ${c.cond}</div>
+            <div style="font-size:13px;opacity:0.7;margin-top:4px;">أعلى ${c.hi}° • أدنى ${c.lo}° (بيانات تجريبية)</div>
+          </div>
+          <div class="settings-group">
+            ${state.cities.map((ct, i) => `
+              <div class="settings-row" style="cursor:pointer;background:${i===state.cityIdx?'rgba(255,255,255,0.12)':'transparent'};" data-city="${i}">
+                <span>${ct.icon} ${ct.name}</span><strong>${ct.temp}°</strong>
+              </div>`).join('')}
+          </div>
+        </div>`;
+      body.querySelectorAll('[data-city]').forEach(el => el.addEventListener('click', () => {
+        state.cityIdx = Number(el.dataset.city); renderActiveApp();
+      }));
+      return;
+    }
+
+    /* --- NOTES --- */
+    if (id === 'notes') {
+      const note = state.notes.find(n => n.id === state.activeNoteId) || state.notes[0];
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('notes')}</h2><button class="pill-btn primary" id="nAdd">+ ملاحظة</button></div>
+        <div style="display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;flex-shrink:0;">
+          ${state.notes.map(n => `<button class="pill-btn ${note&&n.id===note.id?'primary':''}" data-nid="${n.id}">${n.title.slice(0,14)}</button>`).join('')}
+        </div>
+        ${note ? `
+        <div class="app-scroll" style="display:flex;flex-direction:column;gap:8px;">
+          <input id="noteTitle" class="search-input" style="margin:0;font-weight:700;" value="${note.title.replace(/"/g,'&quot;')}">
+          <textarea id="noteBody" class="search-input" style="flex:1;min-height:240px;margin:0;resize:none;line-height:1.5;">${note.body}</textarea>
+          <div style="display:flex;justify-content:space-between;">
+            <button class="pill-btn" id="nDel" style="color:#ff453a;">حذف</button>
+            <button class="pill-btn primary" id="nSave">حفظ</button>
+          </div>
+        </div>` : `<div style="text-align:center;opacity:0.7;margin-top:40px;">اضغط + ملاحظة للبداية</div>`}`;
+      document.getElementById('nAdd').addEventListener('click', () => {
+        const nid = Date.now();
+        state.notes.unshift({ id: nid, title: 'ملاحظة جديدة', body: '' });
+        state.activeNoteId = nid;
+        store.set('notes', state.notes);
+        renderHome();
+        renderActiveApp();
+      });
+      body.querySelectorAll('[data-nid]').forEach(b => b.addEventListener('click', () => {
+        state.activeNoteId = Number(b.dataset.nid); renderActiveApp();
+      }));
+      const ns = document.getElementById('nSave');
+      if (ns) ns.addEventListener('click', () => {
+        note.title = document.getElementById('noteTitle').value.trim() || 'بدون عنوان';
+        note.body = document.getElementById('noteBody').value;
+        store.set('notes', state.notes);
+        renderHome();
+        showToast('تم حفظ الملاحظة');
+      });
+      const nd = document.getElementById('nDel');
+      if (nd) nd.addEventListener('click', () => {
+        state.notes = state.notes.filter(x => x.id !== note.id);
+        state.activeNoteId = state.notes[0] ? state.notes[0].id : null;
+        store.set('notes', state.notes);
+        renderHome();
+        renderActiveApp();
+      });
+      return;
+    }
+
+    /* --- SAFARI --- */
+    if (id === 'safari') {
+      const sites = [
+        ['Apple iOS 26', 'apple.com/ios/ios-26', '🍎'],
+        ['YouTube', 'youtube.com', '▶️'],
+        ['Google', 'google.com', '🔍'],
+        ['GitHub', 'github.com', '💻']
+      ];
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('safari')}</h2></div>
+        <div class="app-scroll">
+          <div class="glass" style="border-radius:20px;padding:18px;margin-bottom:14px;text-align:center;">
+            <div style="font-size:38px;margin-bottom:6px;">🌐</div>
+            <div style="font-size:16px;font-weight:700;" id="safPreviewTitle">${state.safariUrl}</div>
+            <div style="font-size:12px;opacity:0.75;margin-top:4px;">متصفح تجريبي داخل واجهة iOS 26</div>
+          </div>
+          <div class="lib-grid">
+            ${sites.map(([t,u,ic]) => `
+              <div class="lib-card glass" style="cursor:pointer;text-align:center;" data-url="${u}">
+                <div style="font-size:28px;margin-bottom:4px;">${ic}</div>
+                <div style="font-size:13px;font-weight:700;">${t}</div>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div style="padding:8px 14px 4px;flex-shrink:0;">
+          <input id="safInput" class="search-input" style="margin:0;text-align:center;" value="${state.safariUrl}">
+        </div>`;
+      body.querySelectorAll('[data-url]').forEach(el => el.addEventListener('click', () => {
+        state.safariUrl = el.dataset.url; renderActiveApp();
+      }));
+      document.getElementById('safInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { state.safariUrl = e.target.value.trim() || 'apple.com'; renderActiveApp(); }
+      });
+      return;
+    }
+
+    /* --- SETTINGS --- */
+    if (id === 'settings') {
+      const wps = [
+        ['wp-aurora', 'Aurora'],
+        ['wp-titanium', 'Titanium'],
+        ['wp-ocean', 'Ocean'],
+        ['wp-sunset', 'Sunset']
+      ];
+      body.innerHTML = `
+        <div class="app-nav"><h2>${appName('settings')}</h2></div>
+        <div class="app-scroll">
+          <div class="settings-group">
+            <div class="settings-row"><span>📱 الإصدار</span><span style="opacity:0.75;">iOS 26.0 Liquid Glass</span></div>
+            <div class="settings-row"><span>🌐 اللغة (Language)</span><button class="pill-btn" id="sLangBtn">${state.lang==='ar'?'English':'العربية'}</button></div>
+            <div class="settings-row"><span>📳 اهتزاز لمسي (Haptics)</span><div class="ios-switch ${state.haptics?'on':''}" id="sHap"></div></div>
+            <div class="settings-row"><span>✈️ وضع الطيران</span><div class="ios-switch ${state.airplane?'on':''}" id="sAir"></div></div>
+          </div>
+
+          <div class="settings-group" style="padding:12px 14px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;">ستايل الأيقونات</div>
+            <div class="icon-mode-pills" id="sIconModes">
+              <button data-mode="default" class="${state.iconMode==='default'?'active':''}">افتراضي</button>
+              <button data-mode="dark" class="${state.iconMode==='dark'?'active':''}">داكن</button>
+              <button data-mode="clear-light" class="${state.iconMode==='clear-light'?'active':''}">شفاف</button>
+              <button data-mode="clear-dark" class="${state.iconMode==='clear-dark'?'active':''}">زجاج</button>
+              <button data-mode="tinted" class="${state.iconMode==='tinted'?'active':''}">ملوّن</button>
+            </div>
+          </div>
+
+          <div class="settings-group" style="padding:12px 14px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;">الخلفيات</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+              ${wps.map(([cls,lbl]) => `<div class="wallpaper-swatch ${cls} ${state.wallpaper===cls?'active':''}" data-wp="${cls}" title="${lbl}"></div>`).join('')}
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="settings-row"><span>إظهار كل التطبيقات المخفية</span><button class="pill-btn" id="sRestoreAll">استعادة</button></div>
+            <div class="settings-row"><span>قفل الشاشة وتجربة Face ID</span><button class="pill-btn" id="sLockNow">قفل الآن</button></div>
+          </div>
+        </div>`;
+
+      document.getElementById('sLangBtn').addEventListener('click', toggleLang);
+      document.getElementById('sHap').addEventListener('click', () => {
+        state.haptics = !state.haptics; store.set('haptics', state.haptics); renderActiveApp();
+      });
+      document.getElementById('sAir').addEventListener('click', () => {
+        toggleAirplane(); renderActiveApp();
+      });
+      body.querySelectorAll('#sIconModes button').forEach(b => b.addEventListener('click', () => {
+        setIconMode(b.dataset.mode); renderActiveApp();
+      }));
+      body.querySelectorAll('[data-wp]').forEach(sw => sw.addEventListener('click', () => {
+        setWallpaper(sw.dataset.wp); renderActiveApp();
+      }));
+      document.getElementById('sRestoreAll').addEventListener('click', () => {
+        state.hiddenApps = []; store.set('hiddenApps', []); renderHome(); showToast('رجعت كل التطبيقات');
+      });
+      document.getElementById('sLockNow').addEventListener('click', () => { closeActiveApp(); lockPhone(); });
+    }
+  }
+
+  /* ---------- Calculator Logic ---------- */
+  function handleCalc(k) {
+    if (k === 'AC') {
+      state.calcVal = '0'; state.calcPrev = null; state.calcOp = null; state.calcNew = true;
+    } else if (k === '±') {
+      state.calcVal = String(-parseFloat(state.calcVal || '0'));
+    } else if (k === '%') {
+      state.calcVal = String(parseFloat(state.calcVal || '0') / 100);
+    } else if (['+','-','*','/'].includes(k)) {
+      if (state.calcOp && !state.calcNew) evalCalc();
+      state.calcPrev = parseFloat(state.calcVal);
+      state.calcOp = k;
+      state.calcNew = true;
+    } else if (k === '=') {
+      evalCalc();
+    } else {
+      if (state.calcNew) {
+        state.calcVal = k === '.' ? '0.' : k;
+        state.calcNew = false;
+      } else {
+        if (k === '.' && state.calcVal.includes('.')) return;
+        state.calcVal = state.calcVal === '0' && k !== '.' ? k : state.calcVal + k;
+      }
+    }
+    const d = document.getElementById('calcDisp');
+    if (d) d.textContent = state.calcVal.slice(0, 12);
+  }
+
+  function evalCalc() {
+    if (state.calcOp === null || state.calcPrev === null) return;
+    const cur = parseFloat(state.calcVal);
+    let r = cur;
+    if (state.calcOp === '+') r = state.calcPrev + cur;
+    if (state.calcOp === '-') r = state.calcPrev - cur;
+    if (state.calcOp === '*') r = state.calcPrev * cur;
+    if (state.calcOp === '/') r = cur === 0 ? 'خطأ' : state.calcPrev / cur;
+    state.calcVal = typeof r === 'number' ? String(Number(r.toPrecision(10))) : r;
+    state.calcOp = null;
+    state.calcPrev = null;
+    state.calcNew = true;
+  }
+
+  /* ---------- Global Toggles ---------- */
+  function setIconMode(mode) {
+    state.iconMode = mode;
+    store.set('iconMode', mode);
+    document.getElementById('screen').dataset.iconMode = mode;
+    document.querySelectorAll('#ccIconModes button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  }
+
+  function setWallpaper(wp) {
+    state.wallpaper = wp;
+    store.set('wallpaper', wp);
+    document.getElementById('wallpaper').className = 'wallpaper ' + wp;
+  }
+
+  function toggleAirplane() {
+    state.airplane = !state.airplane;
+    document.getElementById('togAirplane').classList.toggle('on-orange', state.airplane);
+    document.getElementById('statusNet').textContent = state.airplane ? '✈️' : (state.cellular ? '5G' : '');
+  }
+
+  function toggleLang() {
+    state.lang = state.lang === 'ar' ? 'en' : 'ar';
+    store.set('lang', state.lang);
+    document.getElementById('screen').classList.toggle('rtl-mode', state.lang === 'ar');
+    document.getElementById('hintLeft').textContent = state.lang==='ar' ? '↙ اسحب من الشمال: القفل والإشعارات' : '↙ Swipe Left: Lock & Notifs';
+    document.getElementById('hintRight').textContent = state.lang==='ar' ? 'اسحب من اليمين: مركز التحكم ↘' : 'Swipe Right: Control Center ↘';
+    document.getElementById('btnDoneEdit').textContent = state.lang==='ar' ? 'تم ✓' : 'Done ✓';
+    updateClocks();
+    renderHome();
+    goToPage(state.page);
+    if (state.activeApp) renderActiveApp();
+  }
+
+  /* ---------- Wire Events ---------- */
+  document.getElementById('btnLockFromStatus').addEventListener('click', lockPhone);
+  document.getElementById('btnControlCenter').addEventListener('click', () => toggleCC());
+  document.getElementById('btnCloseCC').addEventListener('click', () => toggleCC(false));
+  document.getElementById('btnUnlock').addEventListener('click', unlockPhone);
+  document.getElementById('btnFaceId').addEventListener('click', unlockPhone);
+  document.getElementById('btnCloseFolder').addEventListener('click', () => document.getElementById('folderOverlay').classList.remove('open'));
+  document.getElementById('btnCloseSwitcher').addEventListener('click', () => document.getElementById('switcherOverlay').classList.remove('open'));
+  document.getElementById('btnClearSwitcher').addEventListener('click', () => {
+    state.openApps = [];
+    closeActiveApp();
+    openSwitcher();
+  });
+
+  document.getElementById('btnDoneEdit').addEventListener('click', () => {
+    state.editMode = false;
+    document.getElementById('screen').classList.remove('edit-mode');
+  });
+
+  document.getElementById('btnAddSampleWidget').addEventListener('click', () => {
+    const list = ['wp-aurora','wp-titanium','wp-ocean','wp-sunset'];
+    const next = list[(list.indexOf(state.wallpaper)+1) % list.length];
+    setWallpaper(next);
+    showToast('تم تغيير الخلفية');
+  });
+
+  document.getElementById('dynamicIsland').addEventListener('click', () => {
+    state.diExpanded = !state.diExpanded;
+    renderDynamicIsland();
+    clickHaptic();
+  });
+
+  // Home indicator: single tap = Home, double tap = App Switcher
+  let homeTap = 0;
+  document.getElementById('homeIndicator').addEventListener('click', () => {
+    const now = Date.now();
+    if (now - homeTap < 280) {
+      openSwitcher();
+    } else {
+      if (state.locked) unlockPhone();
+      else if (state.ccOpen) toggleCC(false);
+      else if (document.getElementById('switcherOverlay').classList.contains('open')) document.getElementById('switcherOverlay').classList.remove('open');
+      else if (state.activeApp) closeActiveApp();
+      else if (state.editMode) { state.editMode = false; document.getElementById('screen').classList.remove('edit-mode'); }
+      else goToPage(1);
+    }
+    homeTap = now;
+  });
+
+  // Page Pill & Dots
+  document.querySelectorAll('#pagePill .dot').forEach(d => d.addEventListener('click', e => {
+    e.stopPropagation(); goToPage(Number(d.dataset.page));
+  }));
+  document.getElementById('pagePill').addEventListener('click', () => goToPage((state.page + 1) % 3));
+
+
+  /* ---------- Real iPhone Swipe Gesture Engine (Touch + Mouse Drag) ---------- */
+  (function initGestures() {
+    const screen = document.getElementById('screen');
+    const lockEl = document.getElementById('lockScreen');
+    const ccEl = document.getElementById('controlCenter');
+    const hcEl = document.getElementById('homeContainer');
+    let g = null;
+
+    function isInteractive(target) {
+      return !!target.closest('input, textarea, select, button[type="range"]');
+    }
+
+    screen.addEventListener('pointerdown', e => {
+      if (isInteractive(e.target)) return;
+      const rect = screen.getBoundingClientRect();
+      g = {
+        x0: e.clientX,
+        y0: e.clientY,
+        relX: e.clientX - rect.left,
+        relY: e.clientY - rect.top,
+        w: rect.width,
+        h: rect.height,
+        t0: Date.now(),
+        moved: false
+      };
+    });
+
+    screen.addEventListener('pointermove', e => {
+      if (!g) return;
+      if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 10) g.moved = true;
+    });
+
+    screen.addEventListener('pointerup', e => {
+      if (!g) return;
+      const dx = e.clientX - g.x0;
+      const dy = e.clientY - g.y0;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+      const dt = Date.now() - g.t0;
+      const start = g;
+      g = null;
+
+      if (dt > 900 || Math.max(absX, absY) < 38) return;
+
+      // 1. Swipe DOWN from top area (Status bar / top edge)
+      if (start.relY < 105 && dy > 42 && absY > absX * 1.15) {
+        if (start.relX < start.w * 0.5) {
+          lockPhone();
+        } else {
+          if (!state.locked) toggleCC(true);
+        }
+        return;
+      }
+
+      // 2. If Lock Screen is visible: Swipe UP to unlock
+      if (state.locked && dy < -48 && absY > absX) {
+        unlockPhone();
+        return;
+      }
+
+      // 3. If Control Center is open: Swipe UP to close
+      if (state.ccOpen && dy < -48 && absY > absX) {
+        toggleCC(false);
+        return;
+      }
+
+      // 4. Swipe UP from bottom area (Home Indicator / Dock edge)
+      if (start.relY > start.h - 85 && dy < -38 && absY > absX) {
+        if (dy < -115 && !state.locked) {
+          openSwitcher();
+        } else if (state.activeApp) {
+          closeActiveApp();
+        } else if (document.getElementById('switcherOverlay').classList.contains('open')) {
+          document.getElementById('switcherOverlay').classList.remove('open');
+        } else if (state.editMode) {
+          state.editMode = false;
+          screen.classList.remove('edit-mode');
+        } else {
+          goToPage(1);
+        }
+        return;
+      }
+
+      // 5. Horizontal swipe LEFT / RIGHT on Home Screen to switch pages
+      if (!state.locked && !state.ccOpen && !state.activeApp && absX > 48 && absX > absY * 1.2) {
+        if (dx < 0) goToPage(state.page + 1);
+        else goToPage(state.page - 1);
+        return;
+      }
+
+      // 6. Edge swipe RIGHT inside an app to go back Home (like iOS gesture)
+      if (state.activeApp && start.relX < 40 && dx > 70 && absX > absY * 1.3) {
+        closeActiveApp();
+      }
+    });
+
+    // Prevent default ghost click/drag when swiping pages
+    hcEl.addEventListener('dragstart', e => e.preventDefault());
+    lockEl.addEventListener('dragstart', e => e.preventDefault());
+    ccEl.addEventListener('dragstart', e => e.preventDefault());
+  })();
+
+
+  // Widgets quick open
+  document.querySelectorAll('[data-open]').forEach(w => {
+    if (w.classList.contains('widget')) w.addEventListener('click', () => openApp(w.dataset.open));
+  });
+
+  // Search library
+  document.getElementById('libSearch').addEventListener('input', renderLibrary);
+
+  // Notifications buttons
+  document.getElementById('btnSimNotif').addEventListener('click', () => {
+    state.notifications.unshift({
+      id: Date.now(), app: 'messages', title: 'الرسائل • إشعار جديد',
+      body: 'واجهة iOS 26 شغالة بسلاسة على جهازك!', time: 'الآن', icon: '🔔'
+    });
+    renderNotifications();
+  });
+  document.getElementById('btnClearNotifs').addEventListener('click', () => {
+    state.notifications = []; renderNotifications();
+  });
+
+  // Flashlight
+  const setFlash = on => {
+    state.flashOn = on;
+    document.getElementById('flashlightLayer').classList.toggle('active', on);
+    document.getElementById('ccFlash').classList.toggle('active', on);
+  };
+  document.getElementById('lockFlashBtn').addEventListener('click', () => setFlash(true));
+  document.getElementById('ccFlash').addEventListener('click', () => setFlash(!state.flashOn));
+  document.getElementById('btnFlashOff').addEventListener('click', () => setFlash(false));
+  document.getElementById('lockCamBtn').addEventListener('click', () => { unlockPhone(); openApp('camera'); });
+
+  // Control Center Controls
+  document.getElementById('togAirplane').addEventListener('click', toggleAirplane);
+  document.getElementById('togCellular').addEventListener('click', () => {
+    state.cellular = !state.cellular;
+    document.getElementById('togCellular').classList.toggle('on-green', state.cellular);
+    document.getElementById('statusNet').textContent = state.airplane ? '✈️' : (state.cellular ? '5G' : '');
+  });
+  document.getElementById('togWifi').addEventListener('click', () => {
+    state.wifi = !state.wifi;
+    document.getElementById('togWifi').classList.toggle('on', state.wifi);
+    document.getElementById('statusWifi').style.opacity = state.wifi ? '1' : '0.3';
+  });
+  document.getElementById('togBt').addEventListener('click', () => {
+    state.bluetooth = !state.bluetooth;
+    document.getElementById('togBt').classList.toggle('on', state.bluetooth);
+  });
+
+  document.getElementById('ccPrev').addEventListener('click', () => changeTrack(-1));
+  document.getElementById('ccPlay').addEventListener('click', togglePlay);
+  document.getElementById('ccNext').addEventListener('click', () => changeTrack(1));
+
+  function bindVerticalSlider(id, min, max, initial, onChange) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    let dragging = false;
+    function updateFromY(clientY) {
+      const r = el.getBoundingClientRect();
+      const ratio = 1 - Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+      const val = Math.round(min + ratio * (max - min));
+      onChange(val, ratio * 100);
+    }
+    el.addEventListener('pointerdown', e => {
+      dragging = true;
+      el.setPointerCapture(e.pointerId);
+      updateFromY(e.clientY);
+      e.stopPropagation();
+    });
+    el.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      updateFromY(e.clientY);
+      e.stopPropagation();
+    });
+    el.addEventListener('pointerup', e => {
+      dragging = false;
+      e.stopPropagation();
+    });
+    onChange(initial, ((initial - min) / (max - min)) * 100);
+  }
+
+  bindVerticalSlider('brightVSlider', 20, 100, 100, (v) => {
+    state.brightness = v;
+    document.getElementById('brightVal').textContent = v + '%';
+    document.getElementById('brightFill').style.height = v + '%';
+    document.getElementById('brightnessLayer').style.opacity = ((100 - v) / 100) * 0.72;
+  });
+
+  bindVerticalSlider('volVSlider', 0, 100, 70, (v) => {
+    state.volume = v;
+    document.getElementById('volVal').textContent = v + '%';
+    document.getElementById('volFill').style.height = v + '%';
+    if (audioGain && audioCtx) audioGain.gain.setValueAtTime((v/100)*0.045, audioCtx.currentTime);
+  });
+
+  document.getElementById('ccPowerBtn').addEventListener('click', lockPhone);
+  document.getElementById('ccOrient').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('active');
+    showToast(e.currentTarget.classList.contains('active') ? '🔒 تم قفل التدوير' : 'تم إلغاء قفل التدوير');
+  });
+  document.getElementById('ccSilent').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('active');
+    const silent = e.currentTarget.classList.contains('active');
+    e.currentTarget.textContent = silent ? '🔕' : '🔔';
+    islandToast(silent ? '🔕 الوضع الصامت' : '🔔 رنين');
+  });
+  document.getElementById('ccFocus').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('active');
+    islandToast(e.currentTarget.classList.contains('active') ? '🌙 وضع التركيز مفعّل' : 'تم إيقاف وضع التركيز');
+  });
+  document.getElementById('ccRec').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('rec-on');
+    islandToast(e.currentTarget.classList.contains('rec-on') ? '⏺ جاري تسجيل الشاشة' : 'تم إيقاف التسجيل');
+  });
+  document.getElementById('ccLowPow').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('active');
+    const on = e.currentTarget.classList.contains('active');
+    document.getElementById('batteryFill').style.background = on ? '#ffd60a' : '#fff';
+    islandToast(on ? '🔋 وضع الطاقة المنخفضة' : 'تم إيقاف الطاقة المنخفضة');
+  });
+  document.getElementById('ccNotifJump').addEventListener('click', () => { toggleCC(false); lockPhone(); });
+  document.getElementById('ccSettingsJump').addEventListener('click', () => openApp('settings'));
+
+  document.getElementById('ccTimer').addEventListener('click', () => { state.clockTab = 'timer'; openApp('clock'); });
+  document.getElementById('ccCalc').addEventListener('click', () => openApp('calculator'));
+  document.getElementById('ccCam').addEventListener('click', () => openApp('camera'));
+  document.querySelectorAll('#ccIconModes button').forEach(b => b.addEventListener('click', () => setIconMode(b.dataset.mode)));
+
+  // Desktop stage tools
+  document.getElementById('stLock').addEventListener('click', lockPhone);
+  document.getElementById('stCC').addEventListener('click', () => toggleCC());
+  document.getElementById('stSwitcher').addEventListener('click', openSwitcher);
+  document.getElementById('stEdit').addEventListener('click', () => {
+    closeActiveApp();
+    toggleCC(false);
+    goToPage(1);
+    state.editMode = !state.editMode;
+    document.getElementById('screen').classList.toggle('edit-mode', state.editMode);
+  });
+  document.getElementById('stLang').addEventListener('click', toggleLang);
+
+  /* ---------- Init ---------- */
+  setWallpaper(state.wallpaper);
+  setIconMode(state.iconMode);
+  updateClocks();
+  setInterval(updateClocks, 15000);
+  renderHome();
+  goToPage(1);
+  renderDynamicIsland();
+  renderNotifications();
+})();
+</script>
+</body>
+</html>
